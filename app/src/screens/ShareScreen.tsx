@@ -39,7 +39,7 @@ export default function ShareScreen() {
         <H>내 주기 보내기</H>
         <P dim>
           공유 코드를 메시지로 보내면, 연인이 윤슬 앱에서 내 생리일·예상일·가임기를 볼 수 있어요.
-          메모는 공유되지 않고, 증상과 하트(♥)는 켠 것만 공유돼요.
+          메모는 공유되지 않고, 증상과 ♥는 켠 것만 공유돼요.
         </P>
         <View style={st.switchRow}>
           <P>증상도 함께 공유</P>
@@ -47,7 +47,7 @@ export default function ShareScreen() {
             trackColor={{ true: C.water }} />
         </View>
         <View style={st.switchRow}>
-          <P>하트(♥) 기록도 함께 공유</P>
+          <P>♥ 기록도 함께 공유</P>
           <Switch value={data.shareHearts} onValueChange={(v) => update((d) => ({ ...d, shareHearts: v }))}
             trackColor={{ true: C.water }} />
         </View>
