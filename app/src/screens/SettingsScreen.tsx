@@ -76,6 +76,7 @@ export default function SettingsScreen() {
           <P>달력에서 ♥ 표시 숨기기</P>
           <Switch value={st.hideGlint} onValueChange={(hideGlint) => setSettings({ hideGlint })} trackColor={{ true: C.water }} />
         </View>
+        <P dim>♡는 성관계한 날을 기록하는 표시예요. 이 설명은 설정에만 보여요.</P>
         <P dim>모든 기록은 이 휴대폰 안에만 저장돼요. 앱을 지우면 기록도 사라져요.</P>
       </Card>
 
