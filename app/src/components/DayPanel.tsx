@@ -100,7 +100,7 @@ export default function DayPanel({ date }: { date: DateStr }) {
       {!isFuture && (
         <View style={st.section}>
           <View style={st.rowGap}>
-            <Chip label="♡ 하트" color={C.glint} on={!!log.glint} onPress={() => setLog(date, { glint: !log.glint })} />
+            <Chip label="♡"color={C.glint} on={!!log.glint} onPress={() => setLog(date, { glint: !log.glint })} />
             {log.glint && (
               <Chip label={log.protectedGlint ? '피임함' : '피임 안 함'} color={C.sub} on={!!log.protectedGlint}
                 onPress={() => setLog(date, { protectedGlint: !log.protectedGlint })} />
