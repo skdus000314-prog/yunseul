@@ -5,7 +5,7 @@ import { Btn, Card, Chip, Field, H, P, Stepper } from '../components/ui';
 import { buildModel } from '../cycle';
 import { pretty, today } from '../date';
 import { useStore } from '../store';
-import { C } from '../theme';
+import { C, TITLE_FONT } from '../theme';
 import { DateStr, Mode } from '../types';
 import { PILL_TYPES } from './SettingsScreen';
 
@@ -81,6 +81,6 @@ export default function Onboarding() {
 
 const st = StyleSheet.create({
   wrap: { padding: 20, paddingBottom: 48 },
-  logo: { fontSize: 34, fontWeight: '800', color: C.water, marginTop: 12 },
+  logo: { fontFamily: TITLE_FONT, fontSize: 34, color: C.water, marginTop: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginBottom: 6 },
 });

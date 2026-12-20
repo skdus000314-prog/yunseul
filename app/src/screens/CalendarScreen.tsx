@@ -6,7 +6,8 @@ import { Card, Est, P } from '../components/ui';
 import { addDays, diffDays, pretty, today } from '../date';
 import { dayInfo, lateDays, PHASE_LABEL } from '../cycle';
 import { useStore } from '../store';
-import { C } from '../theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { C, HERO, TITLE_FONT } from '../theme';
 
 export default function CalendarScreen() {
   const { data, model } = useStore();
@@ -43,8 +44,13 @@ export default function CalendarScreen() {
 
   return (
     <ScrollView contentContainerStyle={st.wrap}>
-      <Card style={{ backgroundColor: C.water }}>
-        <Text style={st.hello}>{data.myName ? `${data.myName}님, ` : ''}오늘은 {PHASE_LABEL[info.phase]}</Text>
+      {/* 웹 시안과 같은 머리말: 앱 이름 + 저장 위치 */}
+      <View style={st.header}>
+        <Text style={st.logo}>모먼트리듬</Text>
+        <Text style={st.sync}>이 기기에 저장 중</Text>
+      </View>
+      {/* 웹 시안과 같은 연한 하늘색→분홍 그라데이션 카드 */}
+      <LinearGradient colors={HERO} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={st.hero}>
         <Text style={st.big}>{headline}</Text>
         {!pill && model.nextStart && (
           <Text style={st.small}>
@@ -54,7 +60,8 @@ export default function CalendarScreen() {
           </Text>
         )}
         {nextFertile && <Text style={st.small}>{info.fertile ? '지금 가임기예요' : `가임기 시작 ${pretty(nextFertile)}`} (추정)</Text>}
-      </Card>
+        <Text style={st.pill}>{data.myName ? `${data.myName}님, ` : ''}오늘: {PHASE_LABEL[info.phase]}</Text>
+      </LinearGradient>
 
       {late >= 7 && (
         <Card style={{ backgroundColor: C.periodSoft }}>
@@ -76,8 +83,12 @@ export default function CalendarScreen() {
 }
 
 const st = StyleSheet.create({
-  wrap: { padding: 16, paddingBottom: 40 },
-  hello: { color: '#E8F7F9', fontSize: 14 },
-  big: { color: '#fff', fontSize: 26, fontWeight: '800', marginVertical: 6 },
-  small: { color: '#E8F7F9', fontSize: 13, marginTop: 2 },
+  wrap: { paddingHorizontal: 16, paddingBottom: 40, backgroundColor: C.bg },
+  header: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: 20, paddingBottom: 8 },
+  logo: { fontFamily: TITLE_FONT, fontSize: 34, color: C.water },
+  sync: { fontSize: 13, color: C.sub },
+  hero: { borderRadius: 20, padding: 18, marginTop: 8, marginBottom: 16 },
+  big: { color: C.ink, fontSize: 24, fontWeight: '700', lineHeight: 28 },
+  small: { color: C.sub, fontSize: 14, marginTop: 4 },
+  pill: { alignSelf: 'flex-start', fontSize: 13, color: C.ink, backgroundColor: C.bg, borderRadius: 99, overflow: 'hidden', paddingVertical: 3, paddingHorizontal: 10, marginTop: 10 },
 });
