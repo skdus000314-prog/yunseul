@@ -100,6 +100,10 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
 .pack{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
 .pack span{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px}
 .pk-f{background:var(--water);color:var(--bg)}.pk-o{box-shadow:inset 0 0 0 1.5px var(--water);color:var(--water)}.pk-m{box-shadow:inset 0 0 0 1.5px #e0892b;color:#e0892b}.pk-g{background:var(--line);color:var(--mute)}.pk-d{border:1.5px dashed var(--mute);color:var(--mute)}
+.avg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.avg>div{background:var(--bg);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.avg span{font-size:13px;color:var(--mute)}
+.avg b{font-size:24px;line-height:1.2;color:var(--ink)}
 .warn{background:light-dark(#fff1e0,#3a2a17);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -516,7 +520,13 @@ function renderSet(){
   $('s-cycle').value=S.settings.cycle;$('s-len').value=S.settings.len;
   $('s-showx').setAttribute('aria-pressed',S.settings.showx!==false);
   $('s-chance').setAttribute('aria-pressed',!!S.settings.chance);
-  $('cyc').innerHTML=M.ps.length?`평균 주기 <b>${M.cycle}일</b>${M.gaps.length?` (최근 ${M.gaps.length}번: ${M.gaps.join(', ')}일)`:' (기본값)'} · 평균 생리 기간 <b>${M.len}일</b>`:'아직 생리 기록이 없어요.';
+  { // 내 주기 요약: 주기 간격이 3번 이상(생리 시작 4번, 약 3개월) 쌓이면 정리해서 보여 줘요
+    const g=M.gaps,L=M.pps.filter(p=>p.end).map(p=>diff(p.start,p.end)+1).slice(-6);
+    const rng=a=>{const lo=Math.min(...a),hi=Math.max(...a);return lo===hi?lo+'일':lo+'~'+hi+'일'};
+    if(pillActive())$('cyc').innerHTML='피임약 복용 중에는 생리 주기를 계산하지 않아요.';
+    else if(g.length>=3)$('cyc').innerHTML=`<div class="avg"><div><span>평균 주기</span><b>${M.cycle}일</b><span>${rng(g)} · 최근 ${g.length}번</span></div><div><span>평균 생리 기간</span><b>${L.length?M.len+'일':'–'}</b><span>${L.length?rng(L)+' · 최근 '+L.length+'번':'‘생리 끝’을 기록하면 계산돼요'}</span></div></div><div class="note" style="margin-top:8px">내 기록으로 계산한 값이에요. 예측에는 아래 기본값 대신 이 값을 써요.</div>`;
+    else $('cyc').innerHTML=M.pps.length?`생리 시작일을 4번(약 3개월) 기록하면 평균 주기와 평균 생리 기간을 정리해서 보여 드려요. 지금 ${M.pps.length}번 기록했어요.${g.length?` 지금은 평균 ${M.cycle}일 주기로 예측하고 있어요.`:' 지금은 아래 기본값으로 예측하고 있어요.'}`:'아직 생리 기록이 없어요. 생리 시작일을 4번(약 3개월) 기록하면 평균 주기와 평균 생리 기간을 정리해서 보여 드려요.';
+  }
   $('plist').innerHTML=M.ps.length?M.ps.slice().reverse().map(p=>`<div class="log">${fmt(p.start)} ~ ${p.end?fmt(p.end)+' ('+(diff(p.start,p.end)+1)+'일)':'진행 중'}</div>`).join(''):'<div class="note">없음</div>';
 }
 $('p-reg').innerHTML=Object.entries(REG).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
