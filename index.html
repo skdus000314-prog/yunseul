@@ -23,7 +23,7 @@ h1{font:400 34px/1.05 "Gowun Dodum",sans-serif;margin:0;color:var(--water)}
 h2{font:700 18px/1.3 "Noto Sans KR",sans-serif;margin:0}
 .sync{font-size:13px;color:var(--mute)}
 .hero{background:linear-gradient(160deg,light-dark(#eaf3fb,#16283a),light-dark(#fdf0f2,#2a1b25));border-radius:20px;padding:18px;margin:8px 0 16px}
-.hero .big{font-size:28px;font-weight:700;line-height:1.15}
+.hero .big{font-size:24px;font-weight:700;line-height:1.15}
 .hero .sub{color:var(--mute);font-size:14px;margin-top:4px}
 .pill{display:inline-block;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg);margin:10px 6px 0 0}
 .est{font-size:12px;color:var(--mute);border:1px dashed var(--mute);border-radius:6px;padding:0 5px;margin-left:4px;white-space:nowrap}
@@ -117,7 +117,6 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
       <button class="nav" id="next" aria-label="다음 달">›</button>
     </div>
     <div class="grid" id="grid"></div>
-    <button class="btn ghost" id="b-full" style="display:block;margin:6px auto 0;color:var(--water);font-weight:700" aria-expanded="false">캘린더로 보기</button>
     <div class="legend" id="legend"></div>
     <p class="note" style="text-align:center">날짜를 누르면 기록할 수 있어요</p>
   </main>
@@ -346,7 +345,7 @@ const phase=k=>{const pd=pillDay(k);if(pd){if(M.actual.has(k))return pd.type==='
 const PH={act:'활성정 복용 기간',plc:'위약 기간',brk:'휴약기',bp:'출혈 예상',spot:'점상 출혈',per:'생리 중',pper:'생리 예정',ovu:'배란일',fer:'가임기',pms:'PMS 시기','':'일반'};
 
 // ── 달력 ──
-let view=new Date();view.setDate(1);let wk=true,anchor=parse(today);
+let view=new Date();view.setDate(1);let wk=false,anchor=parse(today); // 항상 한 달 달력으로 보여요
 const BAND={per:'per',spot:'per',pper:'pred',fer:'fer',ovu:'fer',bp:'bp'};
 const bandOf=k=>BAND[phase(k)]||'';
 function renderCal(){
@@ -354,7 +353,6 @@ function renderCal(){
   $('mtitle').textContent=y+'년 '+(m+1)+'월';
   const first=new Date(y,m,1),start=wk?new Date(y,m,anchor.getDate()-anchor.getDay()):new Date(y,m,1-first.getDay());
   {const t=parse(today),st=new Date(anchor);st.setDate(st.getDate()-st.getDay());const onT=wk?diff(key(st),today)>=0&&diff(key(st),today)<7:view.getFullYear()===t.getFullYear()&&view.getMonth()===t.getMonth();$('b-today').classList.toggle('hide',onT)}
-  $('b-full').textContent=wk?'캘린더로 보기':'이번 주만 보기';$('b-full').setAttribute('aria-expanded',!wk);
   $('prev').setAttribute('aria-label',wk?'이전 주':'이전 달');$('next').setAttribute('aria-label',wk?'다음 주':'다음 달');
   let h=WD.map(w=>`<div class="wd">${w}</div>`).join('');
   for(let i=0;i<42;i++){
@@ -571,10 +569,6 @@ const move=n=>{if(wk)anchor.setDate(anchor.getDate()+7*n);else view.setMonth(vie
 $('prev').addEventListener('click',()=>move(-1));
 $('b-today').addEventListener('click',()=>{anchor=parse(today);const t=parse(today);view=new Date(t.getFullYear(),t.getMonth(),1);renderCal()});
 $('next').addEventListener('click',()=>move(1));
-$('b-full').addEventListener('click',()=>{
-  if(wk){view=new Date(anchor.getFullYear(),anchor.getMonth(),1);wk=false}
-  else{const t=parse(today);anchor=t.getFullYear()===view.getFullYear()&&t.getMonth()===view.getMonth()?t:new Date(view);wk=true}
-  renderCal()});
 let tx=null;$('grid').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
 $('grid').addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)move(dx<0?1:-1)});
 
