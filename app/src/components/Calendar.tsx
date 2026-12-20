@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CycleModel, DayInfo, dayInfo } from '../cycle';
 import { monthGrid, parse, today, weekdayLabels } from '../date';
 import { C } from '../theme';
@@ -61,6 +61,17 @@ export default function Calendar({ model, logs = {}, symptomDates, heartDates, s
       const d = new Date(y, m + delta, 1);
       return { y: d.getFullYear(), m: d.getMonth() };
     });
+  // 옆으로 밀면 달이 넘어가요: 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달
+  const swipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx <= -50) move(1);
+        else if (g.dx >= 50) move(-1);
+      },
+    }),
+  ).current;
   const goToday = () => setCursor({ y: tDate.getFullYear(), m: tDate.getMonth() });
   const onThisMonth = cursor.y === tDate.getFullYear() && cursor.m === tDate.getMonth();
 
@@ -90,7 +101,7 @@ export default function Calendar({ model, logs = {}, symptomDates, heartDates, s
         ))}
       </View>
 
-      <View style={s.grid}>
+      <View style={s.grid} {...swipe.panHandlers}>
         {cells.map((d, i) => {
           if (!d) return <View key={`e${i}`} style={s.cell} />;
           const log = logs[d];
