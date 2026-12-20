@@ -211,18 +211,19 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
   <main id="v-share" class="hide">
     <section class="card">
       <h2>내 주기 보내기</h2>
-      <p class="note">공유 코드를 메시지로 보내면 연인이 모먼트리듬 공유 탭에서 내 생리일·예정일·가임기를 볼 수 있어요. 피임약을 쓰고 있다면 그 일정도 함께 보여요. 메모와 진통제 기록은 보내지 않아요.</p>
+      <p class="note">공유 링크를 메시지로 보내면 연인이 링크를 눌러 내 생리일·예정일·가임기를 바로 볼 수 있어요. 피임약을 쓰고 있다면 그 일정도 함께 보여요. 메모와 진통제 기록은 보내지 않아요.</p>
       <div class="lab">상대에게 보일 내 이름</div>
       <input type="text" id="sh-name" maxlength="12" placeholder="예: 지수" aria-label="상대에게 보일 내 이름">
       <div class="xt"><span>증상도 함께 보내기</span><button class="sw" id="s-shsym" aria-label="증상도 함께 보내기"></button></div>
       <div class="xt"><span>♡ 기록도 함께 보내기</span><button class="sw" id="s-shx" aria-label="♡ 기록도 함께 보내기"></button></div>
-      <div class="row" style="margin-top:8px"><button class="btn pri" id="b-share">공유 코드 보내기</button></div>
-      <div id="sharebox" class="hide" style="margin-top:10px"><textarea id="sharetext" readonly aria-label="공유 코드"></textarea></div>
-      <p class="note" style="margin-top:8px">자동으로 맞춰지지 않아요. 기록이 바뀌면 코드를 다시 보내 주세요.</p>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="b-share">공유 링크 보내기</button></div>
+      <div id="sharebox" class="hide" style="margin-top:10px"><textarea id="sharetext" readonly aria-label="공유 링크"></textarea></div>
+      <p class="note" style="margin-top:8px">자동으로 맞춰지지 않아요. 기록이 바뀌면 링크를 다시 보내 주세요.</p>
     </section>
     <section class="card">
       <h2>연인의 주기 받기</h2>
-      <textarea id="pcode" placeholder="받은 공유 코드를 붙여넣어 주세요" aria-label="받은 공유 코드"></textarea>
+      <p class="note">받은 링크를 누르면 바로 열려요. 휴대폰 앱에서 보려면 받은 메시지를 아래에 붙여넣어 주세요.</p>
+      <textarea id="pcode" placeholder="받은 링크(또는 예전 공유 코드)를 붙여넣어 주세요" aria-label="받은 공유 링크"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn" id="b-pload">불러오기</button></div>
     </section>
     <div id="partner"></div>
@@ -633,6 +634,18 @@ $('next').addEventListener('click',()=>move(1));
 const SPX='MRHYTHM1:';
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const b64d=t=>JSON.parse(decodeURIComponent(escape(atob(t))));
+// 링크용: 주소에 넣어도 깨지지 않는 글자로 바꿔요 (+/= 대신 -_)
+const SHARE_URL='https://skdus000314-prog.github.io/yunseul/';
+const b64u=o=>b64e(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return b64d(t)};
+function parseShare(t){ // 링크(#share=…)나 예전 코드(MRHYTHM1:…)에서 연인 기록을 꺼내요
+  t=String(t||'');let P=null;
+  try{const i=t.indexOf('#share=');if(i>=0)P=ub64(decodeURIComponent(t.slice(i+7).trim().split(/\s/)[0]));
+    else{const j=t.indexOf(SPX);if(j>=0)P=b64d(t.slice(j+SPX.length).trim().split(/\s/)[0])}}catch(e){return null}
+  if(!P||P.v!==1||!P.periods||typeof P.periods!=='object')return null;
+  P.name=String(P.name||'연인').slice(0,12);P.at=/^\d{4}-\d\d-\d\d$/.test(P.at)?P.at:today;return P;
+}
+function usePartner(P){S.settings.partner=P;putSet();const t0=parse(today);pv=new Date(t0.getFullYear(),t0.getMonth(),1);renderShare();toast(P.name+'님의 주기를 불러왔어요')}
 let pv=new Date(parse(today).getFullYear(),parse(today).getMonth(),1),nameT=null;
 function snap(){ // 보낼 내용: 최근 생리 12번, 기본 주기, 피임약 일정, 켠 경우 증상·♡ 날짜
   const st=S.settings,periods={},days={};
@@ -682,21 +695,20 @@ $('sh-name').addEventListener('input',()=>{S.settings.myname=$('sh-name').value.
 $('s-shsym').addEventListener('click',()=>{S.settings.shsym=!S.settings.shsym;putSet();renderShare()});
 $('s-shx').addEventListener('click',()=>{S.settings.shx=!S.settings.shx;putSet();renderShare()});
 $('b-share').addEventListener('click',async()=>{
-  const msg='모먼트리듬 주기 공유 코드예요. 모먼트리듬 > 공유 탭에 붙여넣어 주세요.\n\n'+SPX+b64e(snap());
+  const sn=snap(),msg=sn.name+'님이 모먼트리듬 주기를 공유했어요. 링크를 누르면 바로 볼 수 있어요.\n'+SHARE_URL+'#share='+b64u(sn);
   // 휴대폰 앱 안에서는 앱이 복사해요
   if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({t:'copy',v:msg}));toast('복사했어요. 메시지 창에 붙여넣어 보내 주세요');return}
   if(navigator.share){try{await navigator.share({text:msg});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(msg);toast('복사했어요. 메시지 창에 붙여넣어 보내 주세요')}catch(e){$('sharebox').classList.remove('hide');$('sharetext').value=msg;toast('아래 코드를 직접 복사해 주세요')}
 });
 $('b-pload').addEventListener('click',()=>{
-  const t=$('pcode').value,i=t.indexOf(SPX),bad=()=>toast('코드를 읽지 못했어요. MRHYTHM1: 부터 끝까지 붙여넣어 주세요');
-  if(i<0)return bad();
-  try{const P=b64d(t.slice(i+SPX.length).trim().split(/\s/)[0]);
-    if(!P||P.v!==1||!P.periods||typeof P.periods!=='object')throw 0;
-    P.name=String(P.name||'연인').slice(0,12);P.at=/^\d{4}-\d\d-\d\d$/.test(P.at)?P.at:today;
-    S.settings.partner=P;putSet();$('pcode').value='';const t0=parse(today);pv=new Date(t0.getFullYear(),t0.getMonth(),1);renderShare();toast(P.name+'님의 주기를 불러왔어요')}
-  catch(e){bad()}
+  const P=parseShare($('pcode').value);
+  if(!P)return toast('읽지 못했어요. 받은 링크를 끝까지 붙여넣어 주세요');
+  $('pcode').value='';usePartner(P);
 });
+// 공유 링크로 들어오면 바로 불러와서 공유 탭을 보여줘요. 주소의 #뒤 내용은 서버로 가지 않아요
+if(location.hash.startsWith('#share=')){const P=parseShare(location.hash);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(P)setTimeout(()=>{usePartner(P);document.querySelector('.tabs [data-v=share]').click()},0);else setTimeout(()=>toast('공유 링크를 읽지 못했어요'),0)}
 $('partner').addEventListener('click',e=>{
   const m=e.target.closest('[data-pm]');if(m){pv.setMonth(pv.getMonth()+ +m.dataset.pm);renderShare();return}
   if(e.target.closest('#b-pdel')){delete S.settings.partner;putSet();renderShare();toast('연인 주기를 지웠어요')}
