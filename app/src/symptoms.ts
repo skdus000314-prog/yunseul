@@ -15,8 +15,8 @@ export const SYMPTOM_GROUPS: SymptomGroup[] = [
   },
   {
     key: 'body',
-    title: '소화 · 기타',
-    items: ['오심', '구토', '설사', '변비', '어지러움', '불면'],
+    title: '출혈 · 소화 · 기타',
+    items: ['부정출혈', '오심', '구토', '설사', '변비', '어지러움', '불면'],
   },
 ];
 
