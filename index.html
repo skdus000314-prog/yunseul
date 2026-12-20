@@ -575,7 +575,10 @@ $('s-cycle').addEventListener('change',e=>{const v=Math.min(60,Math.max(18,+e.ta
 $('s-len').addEventListener('change',e=>{const v=Math.min(14,Math.max(1,+e.target.value||5));S.settings.len=v;putSet();refresh()});
 $('s-chance').addEventListener('click',()=>{S.settings.chance=!S.settings.chance;putSet();refresh()});
 $('s-showx').addEventListener('click',()=>{S.settings.showx=S.settings.showx===false;putSet();refresh()});
-$('b-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(btoa(unescape(encodeURIComponent(JSON.stringify(S)))));toast('백업 코드를 복사했어요')}catch(e){$('impbox').classList.remove('hide');$('imptext').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));toast('아래 코드를 직접 복사해 주세요')}});
+$('b-copy').addEventListener('click',async()=>{
+  // 휴대폰 앱 안에서는 복사를 앱에 맡겨요
+  if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({t:'copy',v:btoa(unescape(encodeURIComponent(JSON.stringify(S))))}));toast('백업 코드를 복사했어요');return}
+  try{await navigator.clipboard.writeText(btoa(unescape(encodeURIComponent(JSON.stringify(S)))));toast('백업 코드를 복사했어요')}catch(e){$('impbox').classList.remove('hide');$('imptext').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));toast('아래 코드를 직접 복사해 주세요')}});
 $('b-imp').addEventListener('click',()=>{$('impbox').classList.toggle('hide');$('imptext').value=''});
 $('b-impgo').addEventListener('click',()=>{try{const j=JSON.parse(decodeURIComponent(escape(atob($('imptext').value.trim()))));if(!j.periods||!j.days)throw 0;
   Object.keys(S.periods).forEach(k=>{if(!j.periods[k])put('p_'+k,null)});Object.keys(S.days).forEach(k=>{if(!j.days[k])put('d_'+k,null)});
@@ -630,6 +633,10 @@ refresh();
     },()=>{$('sync').textContent='이 기기에 저장 중'});
   }catch(e){}
 })();
+// 휴대폰 앱의 뒤로가기: 기록 창이 열려 있으면 닫기만 해요
+window.__back=()=>{if(cur){closeSheet();return true}return false};
+// GitHub 주소에서만: 인터넷이 없어도 열리도록 화면을 저장해 둬요
+if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
