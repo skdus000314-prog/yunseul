@@ -175,6 +175,17 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
       <div id="pillact" class="row hide" style="margin-top:10px"><button class="btn" id="p-edit">약·팩 다시 설정</button></div>
       <p class="note">복용 중에는 배란일·가임기 대신 약 팩 일정과 피임 보호 상태를 보여 줘요. 안내는 일반 규칙이니 내 약 설명서와 약사·의사 안내가 우선이에요.</p>
     </section>
+    <section class="card" id="notifcard">
+      <h2>알림</h2>
+      <p class="note" id="nf-no" style="margin-top:6px">알림은 휴대폰 앱(새 버전)에서 받을 수 있어요.</p>
+      <div id="nf-yes" class="hide">
+        <div class="xt"><span>생리 예정 알림<br><span class="note">예정일 며칠 전 오전 9시에 알려 줘요. 피임약 복용 중에는 쉬어요.</span></span><button class="sw" id="s-nper" aria-label="생리 예정 알림"></button></div>
+        <div id="nper-opt" class="hide"><select id="nper-d" aria-label="며칠 전에 알릴지"><option value="1">1일 전</option><option value="2">2일 전</option><option value="3">3일 전</option></select></div>
+        <div class="xt" style="margin-top:6px"><span>피임약 알림<br><span class="note">약 먹는 날마다 정한 시간에 알려 줘요. 휴약기에는 쉬고, 그날 먹었다고 기록하면 그날 알림은 빼요. 피임약 모드를 켜야 울려요.</span></span><button class="sw" id="s-npill" aria-label="피임약 알림"></button></div>
+        <div id="npill-opt" class="hide"><input type="time" id="npill-t" aria-label="피임약 알림 시간"></div>
+        <p class="note" style="margin-top:10px">앱을 열 때마다 앞으로 두 달 치 알림을 새로 맞춰요. 오래 열지 않으면 알림이 멈출 수 있어요.</p>
+      </div>
+    </section>
     <section class="card">
       <h2>내 주기</h2>
       <div id="cyc" class="note" style="margin-top:6px"></div>
@@ -528,7 +539,7 @@ function fillSheet(){
   $('sh-memo').value=day.memo||'';
 }
 function closeSheet(){$('sheet').classList.remove('on');cur=null;refresh()}
-function refresh(){M=model();PS=pillStatus();renderCal();renderSym();renderSet();renderShare();renderBk()}
+function refresh(){M=model();PS=pillStatus();renderCal();renderSym();renderSet();renderShare();renderBk();renderNotif()}
 
 $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)openDay(b.dataset.k)});
 $('sh-close').addEventListener('click',closeSheet);
@@ -641,6 +652,46 @@ $('bkwarn').addEventListener('click',e=>{
   if(e.target.closest('#bk-go'))doBackup();
   if(e.target.closest('#bk-later')){bkSet({snooze:Date.now()});renderBk()}});
 $('b-copy').addEventListener('click',doBackup);
+
+// ── 알림 (휴대폰 앱에서만) ── 웹이 앞으로 울릴 알림 목록을 계산해서 앱에 넘기면, 앱이 휴대폰에 예약해요
+const canNotif=()=>!!(window.ReactNativeWebView&&window.__appCaps&&window.__appCaps.notif);
+const atOf=(k,t)=>{const d=parse(k),[h,m]=(t||'09:00').split(':').map(Number);d.setHours(h||0,m||0,0,0);return d.getTime()};
+function notifPlan(){
+  const st=S.settings,out=[],now=Date.now();
+  if(st.viewer)return out;
+  if(st.nper&&!pillActive()&&!M.noPred&&M.next){
+    const nd=+st.nperd||2;
+    for(let i=0;i<4;i++){const s=add(M.next,i*M.cycle),at=atOf(add(s,-nd),'09:00');
+      if(at>now)out.push({at,title:'생리 예정 '+nd+'일 전이에요',body:fmt(s)+'쯤 생리가 시작될 것 같아요(추정). 생리용품을 챙겨 두세요.'})}
+  }
+  if(st.npill&&pillActive()){
+    const t=st.npillt||'21:00';
+    for(let i=0;i<60;i++){const k=add(today,i),q=pillDay(k);if(!q||q.type==='brk')continue;
+      const ds=S.days[k]?.dose;if(ds&&ds!=='no')continue; // 이미 먹었다고 기록한 날은 빼요
+      const at=atOf(k,t);if(at>now)out.push({at,title:q.type==='plc'?'위약 먹을 시간이에요':'피임약 먹을 시간이에요',body:'이번 팩 '+q.num+'번째 알이에요. 먹었으면 앱에서 ‘오늘 약 먹었어요’를 눌러 주세요.'})}
+  }
+  return out}
+let nfLast='',nfWant=null;
+function syncNotif(){if(!canNotif())return;const items=notifPlan(),j=JSON.stringify(items);if(j===nfLast)return;nfLast=j;window.ReactNativeWebView.postMessage(JSON.stringify({t:'notif',items}))}
+function renderNotif(){
+  const c=canNotif(),st=S.settings;
+  $('nf-no').classList.toggle('hide',c);$('nf-yes').classList.toggle('hide',!c);
+  $('s-nper').setAttribute('aria-pressed',!!st.nper);$('s-npill').setAttribute('aria-pressed',!!st.npill);
+  $('nper-opt').classList.toggle('hide',!st.nper);$('npill-opt').classList.toggle('hide',!st.npill);
+  $('nper-d').value=String(st.nperd||2);$('npill-t').value=st.npillt||'21:00';
+  syncNotif()}
+function nfToggle(k){
+  if(S.settings[k]){S.settings[k]=false;putSet();refresh();toast('알림을 껐어요');return}
+  nfWant=k;window.ReactNativeWebView.postMessage(JSON.stringify({t:'notifPerm'}))} // 켤 때는 먼저 알림 허용을 물어봐요
+window.__onNotifPerm=ok=>{const k=nfWant;nfWant=null;if(!k)return;
+  if(ok){S.settings[k]=true;putSet();nfLast='';refresh();toast(k==='npill'&&!pillActive()?'알림을 켰어요. 피임약 모드를 켜면 울려요':'알림을 켰어요')}
+  else toast('휴대폰 설정 → 앱 → 모먼트리듬에서 알림을 허용해 주세요')};
+$('s-nper').addEventListener('click',()=>nfToggle('nper'));
+$('s-npill').addEventListener('click',()=>nfToggle('npill'));
+$('nper-d').addEventListener('change',e=>{S.settings.nperd=+e.target.value||2;putSet();refresh()});
+$('npill-t').addEventListener('change',e=>{S.settings.npillt=e.target.value||'21:00';putSet();refresh()});
+// 앱을 며칠 뒤에 다시 열면 날짜가 바뀌었을 수 있어서 화면을 새로 불러와요 (알림도 다시 맞춰져요)
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&key(new Date())!==today&&!cur)location.reload()});
 $('b-imp').addEventListener('click',()=>{$('impbox').classList.toggle('hide');$('imptext').value=''});
 $('b-impgo').addEventListener('click',()=>{try{const j=JSON.parse(decodeURIComponent(escape(atob($('imptext').value.trim()))));if(!j.periods||!j.days)throw 0;
   Object.keys(S.periods).forEach(k=>{if(!j.periods[k])put('p_'+k,null)});Object.keys(S.days).forEach(k=>{if(!j.days[k])put('d_'+k,null)});
