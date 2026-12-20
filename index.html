@@ -126,6 +126,7 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
   <!-- 달력 -->
   <main id="v-cal">
     <div class="hero" id="hero"></div>
+    <div id="bkwarn" class="warn hide"></div>
     <div class="mhead">
       <button class="nav" id="prev" aria-label="이전 달">‹</button>
       <div class="row" style="justify-content:center;gap:10px"><h2 id="mtitle"></h2><button class="btn" id="b-today" style="min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;color:var(--water);font-weight:700">오늘</button></div>
@@ -133,7 +134,7 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
     </div>
     <div class="grid" id="grid"></div>
     <div class="legend" id="legend"></div>
-    <p class="note" style="text-align:center">날짜를 누르면 기록할 수 있어요</p>
+    <p class="note" style="text-align:center">날짜를 누르면 기록할 수 있어요<br>예측은 모두 추정이에요. 피임이나 진단에 쓰지 마세요.</p>
   </main>
 
   <!-- 증상 -->
@@ -184,7 +185,7 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
     </section>
     <section class="card">
       <h2>표시</h2>
-      <div class="xt"><span>날짜별 임신 가능성 보기<br><span class="note">켜면 날짜를 눌렀을 때 낮음·보통·높음으로 보여요.</span></span><button class="sw" id="s-chance" aria-label="임신 가능성 보기"></button></div>
+      <div class="xt"><span>날짜별 임신 가능성 보기<br><span class="note">켜면 날짜를 눌렀을 때 낮음·보통·높음으로 보여요. 참고용이에요. 피임에 쓰면 안 돼요.</span></span><button class="sw" id="s-chance" aria-label="임신 가능성 보기"></button></div>
       <div class="xt"><span>♡ 달력에 보이기<br><span class="note">♡는 성관계한 날을 기록하는 표시예요. 끄면 달력에서는 숨기고 날짜를 눌렀을 때만 보여요.</span></span><button class="sw" id="s-showx" aria-label="♡ 달력에 보이기"></button></div>
     </section>
     <section class="card">
@@ -193,7 +194,8 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
     </section>
     <section class="card">
       <h2>데이터</h2>
-      <p class="note">백업 코드를 복사해 두면 다른 기기에서 불러올 수 있어요.</p>
+      <p class="note">기록은 서버에 올라가지 않고 이 기기 안에만 저장돼요. 앱을 지우거나 휴대폰을 바꾸면 사라지니, 가끔 백업 코드를 복사해서 카카오톡 ‘나와의 채팅’이나 메모에 붙여넣어 두세요. 새 기기에서 ‘불러오기’에 붙여넣으면 그대로 돌아와요.</p>
+      <p class="note" id="bkinfo" style="margin-bottom:8px"></p>
       <div class="row">
         <button class="btn" id="b-copy">백업 코드 복사</button>
         <button class="btn" id="b-imp">불러오기</button>
@@ -205,6 +207,11 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
       <div class="row" style="margin-top:14px"><button class="btn" id="b-wipe" style="color:var(--per)">모든 기록 지우기</button></div>
       <div id="wipebox" class="hide warn">생리·피임약·증상·메모·♡ 기록과 설정을 모두 지워요. 되돌릴 수 없어요.
         <div class="row" style="margin-top:8px"><button class="btn pri" id="b-wipego">모두 지우기</button><button class="btn ghost" id="b-wipeno">취소</button></div></div>
+    </section>
+    <section class="card">
+      <h2>꼭 읽어 주세요</h2>
+      <p class="note">모먼트리듬은 의료기기가 아니에요. 생리 예정일·배란일·가임기·임신 가능성은 지금까지의 기록으로 계산한 추정이라 실제와 다를 수 있어요. 피임 방법으로 쓰지 마시고, 생리가 많이 늦어지거나 통증·출혈이 평소와 다르면 병원에서 상담받아 주세요.</p>
+      <p class="note" style="margin-top:8px"><a href="https://skdus000314-prog.github.io/yunseul/privacy.html" target="_blank" rel="noopener" style="color:var(--water)">개인정보 처리방침 보기</a></p>
     </section>
     <section class="card">
       <h2>계산 방법</h2>
@@ -223,7 +230,7 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
       <div class="xt"><span>♡ 기록도 함께 보내기</span><button class="sw" id="s-shx" aria-label="♡ 기록도 함께 보내기"></button></div>
       <div class="row" style="margin-top:8px"><button class="btn pri" id="b-share">공유 링크 보내기</button></div>
       <div id="sharebox" class="hide" style="margin-top:10px"><textarea id="sharetext" readonly aria-label="공유 링크"></textarea></div>
-      <p class="note" style="margin-top:8px">자동으로 맞춰지지 않아요. 기록이 바뀌면 링크를 다시 보내 주세요.</p>
+      <p class="note" style="margin-top:8px">자동으로 맞춰지지 않아요. 기록이 바뀌면 링크를 다시 보내 주세요.<br>링크 안에 주기 정보가 들어 있어서, 링크를 가진 사람은 누구나 볼 수 있어요. 믿는 사람에게만 보내 주세요.</p>
     </section>
     <div id="partner"></div>
     <section class="card" id="share-recv">
@@ -256,7 +263,8 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
     <div id="sh-phase" class="note" style="margin-top:2px"></div>
     <div id="sh-pill"></div>
     <div id="sh-chwrap"><div class="lab">이날의 임신 가능성 <span class="est">추정</span></div>
-    <div class="chance" id="sh-chance"><span class="l">낮음</span><span class="m">보통</span><span class="h">높음</span></div></div>
+    <div class="chance" id="sh-chance"><span class="l">낮음</span><span class="m">보통</span><span class="h">높음</span></div>
+    <p class="note">배란일은 사람마다, 달마다 달라져요. ‘낮음’이어도 임신할 수 있으니 피임 방법으로 쓰지 마세요.</p></div>
     <div id="sh-pnote"></div>
     <div class="lab" id="sh-perlab">생리</div>
     <div class="row" id="sh-per"></div>
@@ -520,7 +528,7 @@ function fillSheet(){
   $('sh-memo').value=day.memo||'';
 }
 function closeSheet(){$('sheet').classList.remove('on');cur=null;refresh()}
-function refresh(){M=model();PS=pillStatus();renderCal();renderSym();renderSet();renderShare()}
+function refresh(){M=model();PS=pillStatus();renderCal();renderSym();renderSet();renderShare();renderBk()}
 
 $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)openDay(b.dataset.k)});
 $('sh-close').addEventListener('click',closeSheet);
@@ -608,10 +616,31 @@ $('s-cycle').addEventListener('change',e=>{const v=Math.min(60,Math.max(18,+e.ta
 $('s-len').addEventListener('change',e=>{const v=Math.min(14,Math.max(1,+e.target.value||5));S.settings.len=v;putSet();refresh()});
 $('s-chance').addEventListener('click',()=>{S.settings.chance=!S.settings.chance;putSet();refresh()});
 $('s-showx').addEventListener('click',()=>{S.settings.showx=S.settings.showx===false;putSet();refresh()});
-$('b-copy').addEventListener('click',async()=>{
+// ── 백업 ── 마지막 백업 시각은 이 기기에만 따로 적어 둬요 (백업 코드에는 넣지 않음)
+const BK='mrhythm.backup';
+const bkGet=()=>{try{return JSON.parse(localStorage.getItem(BK)||'{}')}catch(e){return{}}};
+const bkSet=o=>{try{localStorage.setItem(BK,JSON.stringify(Object.assign(bkGet(),o)))}catch(e){}};
+const DAY=864e5;
+async function doBackup(){
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
   // 휴대폰 앱 안에서는 복사를 앱에 맡겨요
-  if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({t:'copy',v:btoa(unescape(encodeURIComponent(JSON.stringify(S))))}));toast('백업 코드를 복사했어요');return}
-  try{await navigator.clipboard.writeText(btoa(unescape(encodeURIComponent(JSON.stringify(S)))));toast('백업 코드를 복사했어요')}catch(e){$('impbox').classList.remove('hide');$('imptext').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));toast('아래 코드를 직접 복사해 주세요')}});
+  if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({t:'copy',v:code}));bkSet({at:Date.now()});toast('백업 코드를 복사했어요. 메모나 나와의 채팅에 붙여넣어 두세요');renderBk();return}
+  try{await navigator.clipboard.writeText(code);bkSet({at:Date.now()});toast('백업 코드를 복사했어요. 메모나 나와의 채팅에 붙여넣어 두세요')}
+  catch(e){showTab('set');$('impbox').classList.remove('hide');$('imptext').value=code;bkSet({at:Date.now()});toast('아래 코드를 직접 복사해 주세요')}
+  renderBk()}
+function renderBk(){
+  const b=bkGet(),n=Object.keys(S.periods).length+Object.keys(S.days).length;
+  const ago=b.at?Math.floor((Date.now()-b.at)/DAY):null;
+  $('bkinfo').textContent=b.at?('마지막 백업: '+(ago<1?'오늘':ago+'일 전')):'아직 백업한 적이 없어요.';
+  // 기록이 3개 이상인데 30일 넘게 백업을 안 했고, ‘나중에’를 누른 지 7일이 지났으면 달력 위에 안내
+  const need=!S.settings.viewer&&n>=3&&(!b.at||Date.now()-b.at>30*DAY)&&(!b.snooze||Date.now()-b.snooze>7*DAY);
+  $('bkwarn').classList.toggle('hide',!need);
+  if(need)$('bkwarn').innerHTML=`<b>기록을 백업해 두세요</b><div style="margin-top:4px">기록은 이 기기 안에만 있어서, 앱을 지우거나 휴대폰을 바꾸면 사라져요. ${b.at?'마지막 백업이 '+ago+'일 전이에요.':''}</div>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="bk-go">백업 코드 복사</button><button class="btn ghost" id="bk-later">나중에</button></div>`}
+$('bkwarn').addEventListener('click',e=>{
+  if(e.target.closest('#bk-go'))doBackup();
+  if(e.target.closest('#bk-later')){bkSet({snooze:Date.now()});renderBk()}});
+$('b-copy').addEventListener('click',doBackup);
 $('b-imp').addEventListener('click',()=>{$('impbox').classList.toggle('hide');$('imptext').value=''});
 $('b-impgo').addEventListener('click',()=>{try{const j=JSON.parse(decodeURIComponent(escape(atob($('imptext').value.trim()))));if(!j.periods||!j.days)throw 0;
   Object.keys(S.periods).forEach(k=>{if(!j.periods[k])put('p_'+k,null)});Object.keys(S.days).forEach(k=>{if(!j.days[k])put('d_'+k,null)});
