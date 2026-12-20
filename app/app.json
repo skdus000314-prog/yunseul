@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "윤슬",
-    "slug": "yunseul",
+    "name": "모먼트리듬",
+    "slug": "moment-rhythm",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.yunseul.app"
+      "bundleIdentifier": "com.momentrhythm.app"
     },
     "android": {
-      "package": "com.yunseul.app",
+      "package": "com.momentrhythm.app",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#EAF6F8",
