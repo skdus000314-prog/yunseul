@@ -353,7 +353,7 @@ let view=new Date();view.setDate(1);let wk=false,anchor=parse(today); // 항상 
 const BAND={per:'per',spot:'per',pper:'pred',fer:'fer',ovu:'ovu',bp:'bp'};
 const bandOf=k=>BAND[phase(k)]||'';
 const bgrp=b=>b==='ovu'?'fer':b; // 배란일은 가임기 막대에 이어져요
-const BLABEL={pred:'예정',fer:'가임기',bp:'예정'};
+const BLABEL={per:'생리',pred:'예정',fer:'가임기',bp:'예정'};
 function renderCal(){
   const base=wk?anchor:view,y=base.getFullYear(),m=base.getMonth();
   $('mtitle').textContent=y+'년 '+(m+1)+'월';
@@ -370,7 +370,9 @@ function renderCal(){
     const out=!wk&&d.getMonth()!==m;const cls=['d',out?'out':'',k===today?'today':'',pd&&pd.idx===0?'np':''].join(' ');
     const bk=out?'':bandOf(k),col=i%7;
     const bs=col===0||bgrp(bandOf(add(k,-1)))!==bgrp(bk)||(!wk&&d.getDate()===1),be=col===6||bgrp(bandOf(add(k,1)))!==bgrp(bk)||(!wk&&parse(add(k,1)).getMonth()!==m);
-    const blb=bk==='ovu'?'배란일':bs?(BLABEL[bk]||''):'';
+    // 글씨는 막대가 처음 시작하는 칸에만 (주가 바뀌어도 다시 쓰지 않아요). 지난달에서 이어지면 1일에 한 번
+    const bfirst=bgrp(bandOf(add(k,-1)))!==bgrp(bk)||(!wk&&d.getDate()===1);
+    const blb=bk==='ovu'?'배란일':bfirst?(bk==='per'&&pd?'출혈':BLABEL[bk]||''):'';
     const band=bk?`<span class="band b-${bk}${bs?' s':''}${be?' e':''}${blb?' lb':''}" aria-hidden="true">${blb}</span>`:'';
     const n=(day.sym||[]).length;
     let pl='';
