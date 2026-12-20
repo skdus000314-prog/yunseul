@@ -35,15 +35,14 @@ h2{font:700 18px/1.3 "Noto Sans KR",sans-serif;margin:0}
 .d{position:relative;aspect-ratio:1;border:0;border-radius:10px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;padding:0}
 .d.out{color:var(--mute)}.d.out .n{opacity:.5}
 .d{justify-content:flex-start;padding-top:4px;aspect-ratio:.8}
-.d .band{display:block;align-self:stretch;flex:none;margin:7px -2px 0;height:6px}
+.d .band{display:block;position:relative;align-self:stretch;flex:none;margin:5px -2px 0;height:13px;font-size:9px;line-height:13px;font-weight:700;text-align:left;padding-left:3px;white-space:nowrap;letter-spacing:-.2px}
+.d .band.lb{z-index:1}
 .d .band.s{margin-left:5px}
 .d .band.e{margin-right:5px}
-.b-per{background:var(--per)}.b-pred{background:light-dark(#f9c4cc,#7a3442)}
-.b-fer{background:light-dark(#8fd0cc,#3f8f8b)}.b-bp{background:light-dark(#f6b3be,#8a3d4b)}
-.d.ovu .n{background:var(--ovu);color:#1f2a37;font-weight:700}
+.b-per{background:var(--per);color:#fff}.b-pred{background:light-dark(#f9c4cc,#7a3442);color:light-dark(#b23a48,#ffd9de)}
+.b-fer{background:light-dark(#8fd0cc,#3f8f8b);color:light-dark(#1f5e5b,#e3f7f5)}.b-ovu{background:light-dark(#4fa9a4,#2a7470);color:#fff;text-align:center;padding-left:0}.b-bp{background:light-dark(#f6b3be,#8a3d4b);color:light-dark(#8a2b3a,#ffd9de)}
 .d .n{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;margin-top:0}
 .d.today .n{background:light-dark(#e9ebef,#2c3342);font-weight:700}
-.d.today.ovu .n{background:var(--ovu)}
 .d .dots{position:absolute;top:6px;left:7px;display:flex;height:4px}
 .d .dots i{width:4px;height:4px;border-radius:50%;background:var(--mute)}
 .d .x{position:absolute;top:4px;right:6px;font-size:9px;line-height:1;opacity:.6}
@@ -351,8 +350,10 @@ const PH={act:'활성정 복용 기간',plc:'위약 기간',brk:'휴약기',bp:'
 
 // ── 달력 ──
 let view=new Date();view.setDate(1);let wk=false,anchor=parse(today); // 항상 한 달 달력으로 보여요
-const BAND={per:'per',spot:'per',pper:'pred',fer:'fer',ovu:'fer',bp:'bp'};
+const BAND={per:'per',spot:'per',pper:'pred',fer:'fer',ovu:'ovu',bp:'bp'};
 const bandOf=k=>BAND[phase(k)]||'';
+const bgrp=b=>b==='ovu'?'fer':b; // 배란일은 가임기 막대에 이어져요
+const BLABEL={pred:'예정',fer:'가임기',bp:'예정'};
 function renderCal(){
   const base=wk?anchor:view,y=base.getFullYear(),m=base.getMonth();
   $('mtitle').textContent=y+'년 '+(m+1)+'월';
@@ -366,9 +367,11 @@ function renderCal(){
     if(i>=35&&d.getMonth()!==m)break;
     const p=phase(k),day=S.days[k]||{};
     const pd=pillDay(k);
-    const out=!wk&&d.getMonth()!==m;const cls=['d',out?'out':'',k===today?'today':'',!out&&p==='ovu'?'ovu':'',pd&&pd.idx===0?'np':''].join(' ');
+    const out=!wk&&d.getMonth()!==m;const cls=['d',out?'out':'',k===today?'today':'',pd&&pd.idx===0?'np':''].join(' ');
     const bk=out?'':bandOf(k),col=i%7;
-    const band=bk?`<span class="band b-${bk}${col===0||bandOf(add(k,-1))!==bk||(!wk&&d.getDate()===1)?' s':''}${col===6||bandOf(add(k,1))!==bk||(!wk&&parse(add(k,1)).getMonth()!==m)?' e':''}"></span>`:'';
+    const bs=col===0||bgrp(bandOf(add(k,-1)))!==bgrp(bk)||(!wk&&d.getDate()===1),be=col===6||bgrp(bandOf(add(k,1)))!==bgrp(bk)||(!wk&&parse(add(k,1)).getMonth()!==m);
+    const blb=bk==='ovu'?'배란일':bs?(BLABEL[bk]||''):'';
+    const band=bk?`<span class="band b-${bk}${bs?' s':''}${be?' e':''}${blb?' lb':''}" aria-hidden="true">${blb}</span>`:'';
     const n=(day.sym||[]).length;
     let pl='';
     if(pd){if(pd.type==='act'){const ds=day.dose;pl=ds==='no'?'<span class="pl pm"></span>':ds?'<span class="pl pf"></span>':k<today?'<span class="pl pu"></span>':k===today?'<span class="pl po"></span>':''}else if(pd.type==='plc'&&day.dose&&day.dose!=='no')pl='<span class="pl pf"></span>'}
@@ -381,7 +384,7 @@ function renderCal(){
 function renderLegend(){
   const pm=pillActive();
   $('legend').innerHTML=pm?'<span><b class="c" style="background:var(--water)"></b>먹음</span><span><b class="c" style="background:#e0892b"></b>놓침</span><span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>출혈</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#f6b3be,#8a3d4b)"></b>출혈 예상</span>'
-  :'<span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>생리</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#f9c4cc,#7a3442)"></b>예정</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#8fd0cc,#3f8f8b)"></b>가임기</span><span><b class="c" style="width:11px;height:11px;background:var(--ovu)"></b>배란일</span>';
+  :'<span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>생리</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#f9c4cc,#7a3442)"></b>예정</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#8fd0cc,#3f8f8b)"></b>가임기</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#4fa9a4,#2a7470)"></b>배란일</span>';
 }
 const SHIELD='<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>';
 function pillHero(){
