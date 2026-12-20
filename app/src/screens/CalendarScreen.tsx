@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Calendar from '../components/Calendar';
-import DayPanel from '../components/DayPanel';
+import DayPanel, { DayHeader } from '../components/DayPanel';
 import { Card, Est, P } from '../components/ui';
 import { addDays, diffDays, pretty, today } from '../date';
 import { dayInfo, lateDays, PHASE_LABEL } from '../cycle';
@@ -19,11 +19,15 @@ export default function CalendarScreen() {
   let headline = '';
   if (pill) {
     headline = info.pillBreak ? '휴약기예요' : info.pillActive ? '오늘도 약 챙기기 💊' : '피임약 시작일을 설정해 주세요';
+  } else if (info.period && info.cycleDay) {
+    headline = `생리 ${info.cycleDay}일째`;
   } else if (late > 0) {
     headline = `예정일이 ${late}일 지났어요`;
+  } else if (info.cycleDay) {
+    headline = `주기 ${info.cycleDay}일째`;
   } else if (model.nextStart) {
     const dd = diffDays(t, model.nextStart);
-    headline = info.period ? '생리 중이에요' : dd === 0 ? '오늘이 생리 예정일이에요' : `생리까지 D-${dd}`;
+    headline = dd === 0 ? '오늘이 생리 예정일이에요' : `생리까지 D-${dd}`;
   } else {
     headline = '첫 생리 날짜를 기록해 주세요';
   }
@@ -44,6 +48,7 @@ export default function CalendarScreen() {
         <Text style={st.big}>{headline}</Text>
         {!pill && model.nextStart && (
           <Text style={st.small}>
+            {!info.period && late <= 0 && diffDays(t, model.nextStart) > 0 && `생리까지 D-${diffDays(t, model.nextStart)} · `}
             다음 생리 예정 {pretty(model.nextStart)} · 평균 주기 {model.avgCycle}일
             {!model.usedHistory && ' (기본값)'}
           </Text>
@@ -57,9 +62,11 @@ export default function CalendarScreen() {
         </Card>
       )}
 
+      <DayHeader date={selected} />
+      <View style={{ height: 12 }} />
       <Calendar model={model} logs={data.logs} selected={selected} onSelect={setSelected} hideGlint={data.settings.hideGlint} />
       <View style={{ height: 12 }} />
-      <DayPanel date={selected} />
+      <DayPanel date={selected} hideHeader />
 
       <P dim>
         배란일·가임기·예정일은 평균 주기로 계산한 추정<Est />이에요. 피임이나 임신 계획의 유일한 근거로 쓰지 마세요.
