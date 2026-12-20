@@ -101,8 +101,9 @@ export default function Calendar({ model, logs = {}, symptomDates, heartDates, s
           // 막대가 여기서 시작하거나 끝나면 그쪽 끝을 살짝 안으로 들여요
           const starts = col === 0 || group(bands[i - 1]) !== group(band);
           const ends = col === 6 || group(bands[i + 1]) !== group(band);
-          // 막대가 시작하는 칸에 작은 글씨, 배란일 칸에는 늘 "배란일"
-          const label = band === 'ovu' ? '배란일' : starts ? (band === 'pred' ? '예정' : band === 'fer' ? '가임기' : '') : '';
+          // 글씨는 막대가 처음 시작하는 칸에만 (주가 바뀌어도 다시 쓰지 않아요). 배란일 칸에는 늘 "배란일"
+          const firstDay = group(bands[i - 1]) !== group(band);
+          const label = band === 'ovu' ? '배란일' : firstDay ? (band === 'period' ? '생리' : band === 'pred' ? '예정' : band === 'fer' ? '가임기' : '') : '';
           return (
             <Pressable key={d} style={[s.cell, label !== '' && { zIndex: 1 }]} onPress={() => onSelect?.(d)}>
               <View style={[s.day, d === t && s.todayCircle, isSel && s.selected]}>
