@@ -40,7 +40,7 @@ h2{font:700 18px/1.3 "Noto Sans KR",sans-serif;margin:0}
 .d .band.e{right:5px}
 .b-per{background:var(--per)}.b-pred{background:repeating-linear-gradient(90deg,var(--per) 0 6px,transparent 6px 10px);opacity:.7}
 .b-fer{background:light-dark(#8fd0cc,#3f8f8b)}.b-bp{background:light-dark(#f6b3be,#8a3d4b)}
-.d .band.o::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--ovu);box-shadow:0 0 0 2px var(--bg)}
+.d .band.o{background:var(--ovu)}
 .d .n{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;margin-top:-6px}
 .d.today .n{background:light-dark(#e9ebef,#2c3342);font-weight:700}
 .d .dots{position:absolute;top:6px;left:7px;display:flex;height:4px}
@@ -380,7 +380,7 @@ function renderCal(){
 function renderLegend(){
   const pm=pillActive();
   $('legend').innerHTML=pm?'<span><b class="c" style="background:var(--water)"></b>먹음</span><span><b class="c" style="background:#e0892b"></b>놓침</span><span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>출혈</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#f6b3be,#8a3d4b)"></b>출혈 예상</span>'
-  :'<span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>생리</span><span><b style="width:18px;height:6px;border-radius:0;background:repeating-linear-gradient(90deg,var(--per) 0 5px,transparent 5px 8px)"></b>예정</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#8fd0cc,#3f8f8b)"></b>가임기</span><span><b class="c" style="background:var(--ovu)"></b>배란일</span>';
+  :'<span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>생리</span><span><b style="width:18px;height:6px;border-radius:0;background:repeating-linear-gradient(90deg,var(--per) 0 5px,transparent 5px 8px)"></b>예정</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#8fd0cc,#3f8f8b)"></b>가임기</span><span><b style="width:18px;height:6px;border-radius:0;background:var(--ovu)"></b>배란일</span>';
 }
 const SHIELD='<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>';
 function pillHero(){
