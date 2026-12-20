@@ -6,6 +6,7 @@ import CalendarScreen from './src/screens/CalendarScreen';
 import Onboarding from './src/screens/Onboarding';
 import SettingsScreen from './src/screens/SettingsScreen';
 import ShareScreen from './src/screens/ShareScreen';
+import { useFonts, GowunDodum_400Regular } from '@expo-google-fonts/gowun-dodum';
 import { StoreProvider, useStore } from './src/store';
 import { C } from './src/theme';
 
@@ -19,8 +20,9 @@ const TABS: { key: Tab; label: string; icon: string }[] = [
 function Main() {
   const { ready, data } = useStore();
   const [tab, setTab] = useState<Tab>('calendar');
+  const [fontsLoaded] = useFonts({ GowunDodum_400Regular });
 
-  if (!ready) return <ActivityIndicator style={{ flex: 1 }} color={C.water} />;
+  if (!ready || !fontsLoaded) return <ActivityIndicator style={{ flex: 1 }} color={C.water} />;
   if (!data.onboarded) return <Onboarding />;
 
   return (
@@ -56,8 +58,8 @@ export default function App() {
 }
 
 const s = StyleSheet.create({
-  tabbar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.card, paddingVertical: 6 },
+  tabbar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg, paddingVertical: 6 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   icon: { fontSize: 20, color: C.sub },
-  label: { fontSize: 12, color: C.sub, marginTop: 2 },
+  label: { fontSize: 13, color: C.sub, marginTop: 2, fontWeight: '500' },
 });
