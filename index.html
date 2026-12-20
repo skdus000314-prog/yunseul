@@ -68,6 +68,7 @@ section.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 
 .chance span{flex:1;text-align:center;padding:8px 0;border-radius:10px;background:var(--card);color:var(--mute);font-size:14px}
 .chance span.on{color:#fff;font-weight:700}
 .chance .on.l{background:#7a8aa3}.chance .on.m{background:#e09a2b}.chance .on.h{background:var(--per)}
+input[type=text]{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
 textarea{width:100%;min-height:72px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font-size:16px}
 input[type=number]{width:84px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
 .lab{font-size:14px;color:var(--mute);margin:14px 0 4px}
@@ -206,11 +207,32 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
       <p class="note">피임약 모드: 휴약기 출혈은 21+7은 휴약 2일째부터 5일, 24+4는 위약 첫날부터 4일, 26+2는 팩 23일째부터 4일로 예상해요(추정). 놓친 약 안내는 영국 FSRH·NHS와 미국 CDC의 복합 피임약 규칙을 따랐어요. 26+2처럼 용량이 단계별로 바뀌는 약은 설명서 확인 안내만 보여 줘요. 이 앱은 의학적 조언을 대신하지 않아요.</p>
     </section>
   </main>
+  <!-- 공유 -->
+  <main id="v-share" class="hide">
+    <section class="card">
+      <h2>내 주기 보내기</h2>
+      <p class="note">공유 코드를 메시지로 보내면 연인이 모먼트리듬 공유 탭에서 내 생리일·예정일·가임기를 볼 수 있어요. 피임약을 쓰고 있다면 그 일정도 함께 보여요. 메모와 진통제 기록은 보내지 않아요.</p>
+      <div class="lab">상대에게 보일 내 이름</div>
+      <input type="text" id="sh-name" maxlength="12" placeholder="예: 지수" aria-label="상대에게 보일 내 이름">
+      <div class="xt"><span>증상도 함께 보내기</span><button class="sw" id="s-shsym" aria-label="증상도 함께 보내기"></button></div>
+      <div class="xt"><span>♡ 기록도 함께 보내기</span><button class="sw" id="s-shx" aria-label="♡ 기록도 함께 보내기"></button></div>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="b-share">공유 코드 보내기</button></div>
+      <div id="sharebox" class="hide" style="margin-top:10px"><textarea id="sharetext" readonly aria-label="공유 코드"></textarea></div>
+      <p class="note" style="margin-top:8px">자동으로 맞춰지지 않아요. 기록이 바뀌면 코드를 다시 보내 주세요.</p>
+    </section>
+    <section class="card">
+      <h2>연인의 주기 받기</h2>
+      <textarea id="pcode" placeholder="받은 공유 코드를 붙여넣어 주세요" aria-label="받은 공유 코드"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="b-pload">불러오기</button></div>
+    </section>
+    <div id="partner"></div>
+  </main>
 </div>
 
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="cal" aria-selected="true">달력</button>
   <button role="tab" data-v="sym" aria-selected="false">증상</button>
+  <button role="tab" data-v="share" aria-selected="false">공유</button>
   <button role="tab" data-v="set" aria-selected="false">설정</button>
 </nav>
 
@@ -487,7 +509,7 @@ function fillSheet(){
   $('sh-memo').value=day.memo||'';
 }
 function closeSheet(){$('sheet').classList.remove('on');cur=null;refresh()}
-function refresh(){M=model();PS=pillStatus();renderCal();renderSym();renderSet()}
+function refresh(){M=model();PS=pillStatus();renderCal();renderSym();renderSet();renderShare()}
 
 $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)openDay(b.dataset.k)});
 $('sh-close').addEventListener('click',closeSheet);
@@ -599,13 +621,86 @@ $('b-wipego').addEventListener('click',()=>{
 // ── 탭 ──
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['cal','sym','set'].forEach(v=>$('v-'+v).classList.toggle('hide',v!==b.dataset.v));scrollTo(0,0)});
+  ['cal','sym','share','set'].forEach(v=>$('v-'+v).classList.toggle('hide',v!==b.dataset.v));scrollTo(0,0)});
 const move=n=>{if(wk)anchor.setDate(anchor.getDate()+7*n);else view.setMonth(view.getMonth()+n);renderCal()};
 $('prev').addEventListener('click',()=>move(-1));
 $('b-today').addEventListener('click',()=>{anchor=parse(today);const t=parse(today);view=new Date(t.getFullYear(),t.getMonth(),1);renderCal()});
 $('next').addEventListener('click',()=>move(1));
 // 달력을 옆으로 밀면 달이 넘어가요: 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달
 {let sx=null,sy=0;const g=$('grid');g.addEventListener('touchstart',e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY}else sx=null},{passive:true});g.addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;if(Math.abs(dx)>=50&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1)},{passive:true})}
+
+// ── 공유: 서버 없이 코드를 메시지로 주고받아요 ──
+const SPX='MRHYTHM1:';
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const b64d=t=>JSON.parse(decodeURIComponent(escape(atob(t))));
+let pv=new Date(parse(today).getFullYear(),parse(today).getMonth(),1),nameT=null;
+function snap(){ // 보낼 내용: 최근 생리 12번, 기본 주기, 피임약 일정, 켠 경우 증상·♡ 날짜
+  const st=S.settings,periods={},days={};
+  Object.values(S.periods).sort((a,b)=>a.start<b.start?-1:1).slice(-12).forEach(p=>{periods[p.start]=p.end?{start:p.start,end:p.end}:{start:p.start}});
+  for(const[k,v]of Object.entries(S.days)){const o={};if(st.shsym&&v.sym?.length)o.sym=v.sym;if(st.shx&&v.x)o.x=true;if(o.sym||o.x)days[k]=o}
+  return{v:1,name:(st.myname||'').trim()||'연인',at:today,periods,days,settings:{cycle:+st.cycle||28,len:+st.len||5},pill:S.pill||null};
+}
+function withP(P,fn){ // 잠깐 연인 기록으로 바꿔서 같은 예측 계산을 써요
+  const kS=S,kM=M;S={periods:P.periods||{},days:P.days||{},settings:Object.assign({cycle:28,len:5,showx:true},P.settings),pill:P.pill||null};M=model();
+  try{return fn()}finally{S=kS;M=kM}
+}
+function pGrid(P){
+  const y=pv.getFullYear(),m=pv.getMonth(),showx=S.settings.showx;
+  return withP(P,()=>{
+    const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
+    let h=WD.map(w=>`<div class="wd">${w}</div>`).join('');
+    for(let i=0;i<42;i++){
+      const d=new Date(start);d.setDate(start.getDate()+i);const k=key(d);
+      if(i>=35&&d.getMonth()!==m)break;
+      const out=d.getMonth()!==m,bk=out?'':bandOf(k),col=i%7,pb=bgrp(bandOf(add(k,-1))),nb=bgrp(bandOf(add(k,1)));
+      const bs=col===0||pb!==bgrp(bk)||d.getDate()===1,be=col===6||nb!==bgrp(bk)||parse(add(k,1)).getMonth()!==m;
+      const bfirst=pb!==bgrp(bk)||d.getDate()===1,pd=pillDay(k);
+      const blb=bk==='ovu'?'배란일':bfirst?(bk==='per'&&pd?'출혈':BLABEL[bk]||''):'';
+      const band=bk?`<span class="band b-${bk}${bs?' s':''}${be?' e':''}${blb?' lb':''}" aria-hidden="true">${blb}</span>`:'';
+      const day=S.days[k]||{},n=(day.sym||[]).length;
+      h+=`<div class="d${out?' out':''}${k===today?' today':''}" role="img" aria-label="${fmt(k)} ${PH[phase(k)]}${n?' 증상 '+n+'개':''}"><span class="n">${d.getDate()}</span>${n?'<span class="dots"><i></i></span>':''}${band}${day.x&&showx?'<span class="x">♡</span>':''}</div>`;
+    }
+    return h;
+  });
+}
+function renderShare(){
+  const st=S.settings;
+  if(document.activeElement!==$('sh-name'))$('sh-name').value=st.myname||'';
+  $('s-shsym').setAttribute('aria-pressed',!!st.shsym);$('s-shx').setAttribute('aria-pressed',!!st.shx);
+  const P=st.partner;if(!P){$('partner').innerHTML='';return}
+  const nm=esc(P.name),r=withP(P,()=>{const pm=pillActive(),f=M.info[today]||{};return{p:phase(today),nx:M.next,pm,pms:!!f.pms&&!M.actual.has(today),noPred:M.noPred,legend:(renderLegend(),$('legend').innerHTML)}});
+  renderLegend();
+  let sub='';
+  if(r.pm)sub='피임약 복용 중이에요';
+  else if(!r.noPred&&r.nx){const dd=diff(today,r.nx);sub=`다음 생리 예정 ${fmt(r.nx)} (${dd>0?'D-'+dd:dd===0?'오늘':'예정일 지남'})<span class="est">추정</span>`}
+  $('partner').innerHTML=`<div class="hero"><div class="big">${nm}님의 오늘</div><div class="sub">${sub}</div>${r.pms?'<div class="sub">PMS 시기일 수 있어요. 따뜻한 말 한마디 어때요?</div>':''}<span class="pill">${PH[r.p]}</span><div class="note" style="margin-top:8px">${fmt(P.at)}에 받은 코드 기준이에요.</div></div>
+    <div class="mhead"><button class="nav" data-pm="-1" aria-label="이전 달">‹</button><h2>${pv.getFullYear()}년 ${pv.getMonth()+1}월</h2><button class="nav" data-pm="1" aria-label="다음 달">›</button></div>
+    <div class="grid">${pGrid(P)}</div><div class="legend">${r.legend}</div>
+    <div class="row" style="justify-content:center;margin:8px 0 16px"><button class="btn" id="b-pdel" style="color:var(--per)">${nm}님 주기 지우기</button></div>`;
+}
+$('sh-name').addEventListener('input',()=>{S.settings.myname=$('sh-name').value.slice(0,12);saveLocal();clearTimeout(nameT);nameT=setTimeout(putSet,700)});
+$('s-shsym').addEventListener('click',()=>{S.settings.shsym=!S.settings.shsym;putSet();renderShare()});
+$('s-shx').addEventListener('click',()=>{S.settings.shx=!S.settings.shx;putSet();renderShare()});
+$('b-share').addEventListener('click',async()=>{
+  const msg='모먼트리듬 주기 공유 코드예요. 모먼트리듬 > 공유 탭에 붙여넣어 주세요.\n\n'+SPX+b64e(snap());
+  // 휴대폰 앱 안에서는 앱이 복사해요
+  if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({t:'copy',v:msg}));toast('복사했어요. 메시지 창에 붙여넣어 보내 주세요');return}
+  if(navigator.share){try{await navigator.share({text:msg});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(msg);toast('복사했어요. 메시지 창에 붙여넣어 보내 주세요')}catch(e){$('sharebox').classList.remove('hide');$('sharetext').value=msg;toast('아래 코드를 직접 복사해 주세요')}
+});
+$('b-pload').addEventListener('click',()=>{
+  const t=$('pcode').value,i=t.indexOf(SPX),bad=()=>toast('코드를 읽지 못했어요. MRHYTHM1: 부터 끝까지 붙여넣어 주세요');
+  if(i<0)return bad();
+  try{const P=b64d(t.slice(i+SPX.length).trim().split(/\s/)[0]);
+    if(!P||P.v!==1||!P.periods||typeof P.periods!=='object')throw 0;
+    P.name=String(P.name||'연인').slice(0,12);P.at=/^\d{4}-\d\d-\d\d$/.test(P.at)?P.at:today;
+    S.settings.partner=P;putSet();$('pcode').value='';const t0=parse(today);pv=new Date(t0.getFullYear(),t0.getMonth(),1);renderShare();toast(P.name+'님의 주기를 불러왔어요')}
+  catch(e){bad()}
+});
+$('partner').addEventListener('click',e=>{
+  const m=e.target.closest('[data-pm]');if(m){pv.setMonth(pv.getMonth()+ +m.dataset.pm);renderShare();return}
+  if(e.target.closest('#b-pdel')){delete S.settings.partner;putSet();renderShare();toast('연인 주기를 지웠어요')}
+});
 
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1800)}
 
