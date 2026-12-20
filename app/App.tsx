@@ -1,65 +1,92 @@
+// 모먼트리듬 앱: GitHub에 올린 웹 화면을 그대로 감싸서 보여줘요.
+// 화면을 고치려면 web/index.html을 고쳐서 GitHub에 올리면 돼요. 앱은 다시 만들 필요가 없어요.
+import * as Clipboard from 'expo-clipboard';
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import CalendarScreen from './src/screens/CalendarScreen';
-import Onboarding from './src/screens/Onboarding';
-import SettingsScreen from './src/screens/SettingsScreen';
-import ShareScreen from './src/screens/ShareScreen';
-import { useFonts, GowunDodum_400Regular } from '@expo-google-fonts/gowun-dodum';
-import { StoreProvider, useStore } from './src/store';
-import { C } from './src/theme';
+import { WebView, WebViewMessageEvent, WebViewProps } from 'react-native-webview';
+import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
-type Tab = 'calendar' | 'share' | 'settings';
-const TABS: { key: Tab; label: string; icon: string }[] = [
-  { key: 'calendar', label: '달력', icon: '◐' },
-  { key: 'share', label: '공유', icon: '⇄' },
-  { key: 'settings', label: '설정', icon: '⚙︎' },
-];
+// 웹뷰 부품의 타입이 React 19와 잘 안 맞아서 쓰는 모양만 알려줘요
+const Web = WebView as unknown as React.ComponentType<WebViewProps & { ref?: React.Ref<WebView> }>;
 
-function Main() {
-  const { ready, data } = useStore();
-  const [tab, setTab] = useState<Tab>('calendar');
-  const [fontsLoaded] = useFonts({ GowunDodum_400Regular });
+const WEB_URL = 'https://skdus000314-prog.github.io/yunseul/';
+const WEB_ORIGIN = 'https://skdus000314-prog.github.io';
 
-  if (!ready || !fontsLoaded) return <ActivityIndicator style={{ flex: 1 }} color={C.water} />;
-  if (!data.onboarded) return <Onboarding />;
-
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flex: 1 }}>
-        {tab === 'calendar' && <CalendarScreen />}
-        {tab === 'share' && <ShareScreen />}
-        {tab === 'settings' && <SettingsScreen />}
-      </View>
-      <View style={s.tabbar}>
-        {TABS.map((t) => (
-          <Pressable key={t.key} style={s.tab} onPress={() => setTab(t.key)}>
-            <Text style={[s.icon, tab === t.key && { color: C.water }]}>{t.icon}</Text>
-            <Text style={[s.label, tab === t.key && { color: C.water, fontWeight: '700' }]}>{t.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
+// 휴대폰 뒤로가기: 기록 창이 열려 있으면 닫고, 아니면 앱을 닫아요
+const BACK_JS = `(function(){var c=window.__back&&window.__back();if(!c)window.ReactNativeWebView.postMessage(JSON.stringify({t:'exit'}));})();true;`;
 
 export default function App() {
+  const web = useRef<WebView>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      web.current?.injectJavaScript(BACK_JS);
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
+
+  function onMessage(e: WebViewMessageEvent) {
+    let m: { t?: string; v?: string };
+    try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
+    if (m.t === 'copy' && typeof m.v === 'string') Clipboard.setStringAsync(m.v);
+    if (m.t === 'exit') BackHandler.exitApp();
+  }
+
   return (
     <SafeAreaProvider>
-      <StoreProvider>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
-          <StatusBar style="dark" />
-          <Main />
-        </SafeAreaView>
-      </StoreProvider>
+      <SafeAreaView style={s.wrap} edges={['top', 'bottom']}>
+        <StatusBar style="dark" />
+        {failed ? (
+          <View style={s.center}>
+            <Text style={s.title}>화면을 불러오지 못했어요</Text>
+            <Text style={s.sub}>처음 한 번은 인터넷 연결이 필요해요.{'\n'}연결을 확인하고 다시 시도해 주세요.</Text>
+            <Pressable style={s.btn} onPress={() => { setFailed(false); }}>
+              <Text style={s.btnText}>다시 시도</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Web
+            ref={web}
+            source={{ uri: WEB_URL }}
+            style={s.wrap}
+            domStorageEnabled
+            javaScriptEnabled
+            cacheEnabled
+            startInLoadingState
+            renderLoading={() => (
+              <View style={[StyleSheet.absoluteFill, s.center]}>
+                <ActivityIndicator color="#2D5F8A" />
+              </View>
+            )}
+            onMessage={onMessage}
+            onError={() => setFailed(true)}
+            // 웹 밖의 링크는 휴대폰 브라우저로 열어요
+            onShouldStartLoadWithRequest={(req: ShouldStartLoadRequest) => {
+              if (req.url.startsWith(WEB_ORIGIN) || req.url.startsWith('about:') || req.url.startsWith('data:') || req.url.startsWith('blob:')) return true;
+              Linking.openURL(req.url).catch(() => {});
+              return false;
+            }}
+            setSupportMultipleWindows={false}
+            overScrollMode="never"
+            // 화면이 갑자기 꺼지면 다시 불러와요
+            onContentProcessDidTerminate={() => web.current?.reload()}
+            onRenderProcessGone={() => web.current?.reload()}
+          />
+        )}
+      </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
 const s = StyleSheet.create({
-  tabbar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg, paddingVertical: 6 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
-  icon: { fontSize: 20, color: C.sub },
-  label: { fontSize: 13, color: C.sub, marginTop: 2, fontWeight: '500' },
+  wrap: { flex: 1, backgroundColor: '#FFFFFF' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#FFFFFF' },
+  title: { fontSize: 18, fontWeight: '700', color: '#1D2433', marginBottom: 8 },
+  sub: { fontSize: 14, color: '#6B7385', textAlign: 'center', lineHeight: 21, marginBottom: 16 },
+  btn: { backgroundColor: '#E5546B', borderRadius: 12, paddingHorizontal: 18, minHeight: 44, justifyContent: 'center' },
+  btnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
 });
