@@ -71,6 +71,11 @@ section.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 
 textarea{width:100%;min-height:72px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font-size:16px}
 input[type=number]{width:84px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
 .lab{font-size:14px;color:var(--mute);margin:14px 0 4px}
+/* 진통제 시각: 기본 시계 아이콘은 숨기고, 옆의 시계 버튼을 누르면 지금 시각이 들어가요 */
+#sh-pk input[type=time]::-webkit-calendar-picker-indicator{display:none}
+#sh-pk .pkt{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#sh-pk .pkt input{border:0;background:none;min-width:0;width:104px}
+#sh-pk .pkt button{min-height:44px;min-width:44px;border:0;border-left:1px solid var(--line);background:none;font-size:18px;color:var(--water)}
 .xt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
 .sw{width:52px;height:30px;border-radius:99px;border:0;background:var(--line);position:relative}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
@@ -476,9 +481,9 @@ function fillSheet(){
   $('sh-x').setAttribute('aria-pressed',!!day.x);
   // 진통제: 먹은 횟수만큼 시간 칸이 생겨요
   const pk=day.pk||[];
-  $('sh-pk').innerHTML=pk.map((t,i)=>`<div class="row" style="gap:8px;margin:4px 0"><span>${i+1}번째</span><input type="time" data-pi="${i}" value="${t}" aria-label="진통제 ${i+1}번째 먹은 시각"><button class="btn ghost" data-pk="del" data-pi="${i}">지우기</button></div>`).join('')+
+  $('sh-pk').innerHTML=pk.map((t,i)=>`<div class="row" style="gap:8px;margin:4px 0"><span>${i+1}번째</span><span class="pkt"><input type="time" data-pi="${i}" value="${t}" aria-label="진통제 ${i+1}번째 먹은 시각"><button data-pk="now" data-pi="${i}" aria-label="지금 시각 넣기" title="지금 시각 넣기">🕒</button></span><button class="btn ghost" data-pk="del" data-pi="${i}">지우기</button></div>`).join('')+
     (k>today?(pk.length?'':'<div class="note">먹은 날에 기록할 수 있어요.</div>'):`<div class="row" style="margin-top:4px"><button class="btn" data-pk="add">${pk.length?'+ 한 번 더 먹었어요':'먹었어요'}</button></div>`)+
-    (pk.length?'<div class="note">시각을 눌러 바꿀 수 있어요.</div>':'');
+    (pk.length?'<div class="note">🕒를 누르면 지금 시각이 들어가요. 먹은 시각은 숫자를 눌러 직접 바꿀 수 있어요.</div>':'');
   $('sh-memo').value=day.memo||'';
 }
 function closeSheet(){$('sheet').classList.remove('on');cur=null;refresh()}
@@ -501,7 +506,7 @@ $('sh-pill').addEventListener('click',e=>{const a=e.target.closest('[data-p]')?.
   putDay(cur);M=model();PS=pillStatus();fillSheet();renderCal()});
 $('sh-pill').addEventListener('change',e=>{if(e.target.id!=='sh-time')return;const day=S.days[cur]||(S.days[cur]={});day.dose=e.target.value||'y';putDay(cur);renderCal()});
 $('sh-pk').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const day=S.days[cur]||(S.days[cur]={});const pk=day.pk||(day.pk=[]);
-  if(b.dataset.pk==='add'){pk.push(cur===today?nowT():'');toast('진통제 먹은 걸 기록했어요')}else{pk.splice(+b.dataset.pi,1);if(!pk.length)delete day.pk}
+  if(b.dataset.pk==='add'){pk.push(cur===today?nowT():'');toast('진통제 먹은 걸 기록했어요')}else if(b.dataset.pk==='now'){pk[+b.dataset.pi]=nowT()}else{pk.splice(+b.dataset.pi,1);if(!pk.length)delete day.pk}
   putDay(cur);fillSheet();renderCal()});
 $('sh-pk').addEventListener('change',e=>{const i=e.target.dataset?.pi;if(i==null||e.target.tagName!=='INPUT')return;const day=S.days[cur];if(!day?.pk)return;day.pk[+i]=e.target.value;putDay(cur)});
 $('sh-cd').addEventListener('click',()=>{const day=S.days[cur]||(S.days[cur]={});day.cd=!day.cd;putDay(cur);fillSheet()});
