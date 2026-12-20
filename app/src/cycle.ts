@@ -53,11 +53,11 @@ export function buildModel(input: CycleInput): CycleModel {
   const periods = [...input.periods].sort((a, b) => (a.start < b.start ? -1 : 1));
   const actual = periods.map((p) => p.start);
 
-  // 최근 6개 주기 평균 (15~60일 사이 값만 사용)
+  // 최근 6개 주기 평균 (18~60일 사이 값만 사용, 웹 시안과 같은 기준)
   const gaps: number[] = [];
   for (let i = 1; i < actual.length; i++) {
     const g = diffDays(actual[i - 1], actual[i]);
-    if (g >= 15 && g <= 60) gaps.push(g);
+    if (g >= 18 && g <= 60) gaps.push(g);
   }
   const recent = gaps.slice(-6);
   const usedHistory = recent.length > 0;
