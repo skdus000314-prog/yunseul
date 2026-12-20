@@ -90,6 +90,11 @@ input[type=number]{width:84px;min-height:44px;border-radius:10px;border:1px soli
 .t-pms{background:var(--perS);color:var(--per)}.t-ovu{background:var(--fer);color:var(--ferI)}.t-per{background:var(--per);color:#fff}.t-etc{background:var(--card);color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
 .hide{display:none!important}
+/* 보기 전용: 공유받은 주기만 보는 사람에게는 공유 화면만 보여요 */
+#viewer-exit{display:none}
+body.viewer .tabs,body.viewer #share-send{display:none}
+body.viewer #viewer-exit{display:block}
+body.viewer .app{padding-bottom:32px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.on{opacity:1}
 select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px;max-width:100%}
@@ -209,7 +214,7 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
   </main>
   <!-- 공유 -->
   <main id="v-share" class="hide">
-    <section class="card">
+    <section class="card" id="share-send">
       <h2>내 주기 보내기</h2>
       <p class="note">공유 링크를 메시지로 보내면 연인이 링크를 눌러 내 생리일·예정일·가임기를 바로 볼 수 있어요. 피임약을 쓰고 있다면 그 일정도 함께 보여요. 메모와 진통제 기록은 보내지 않아요.</p>
       <div class="lab">상대에게 보일 내 이름</div>
@@ -220,13 +225,18 @@ select,input[type=date],input[type=time]{min-height:44px;border-radius:10px;bord
       <div id="sharebox" class="hide" style="margin-top:10px"><textarea id="sharetext" readonly aria-label="공유 링크"></textarea></div>
       <p class="note" style="margin-top:8px">자동으로 맞춰지지 않아요. 기록이 바뀌면 링크를 다시 보내 주세요.</p>
     </section>
-    <section class="card">
+    <div id="partner"></div>
+    <section class="card" id="share-recv">
       <h2>연인의 주기 받기</h2>
       <p class="note">받은 링크를 누르면 바로 열려요. 휴대폰 앱에서 보려면 받은 메시지를 아래에 붙여넣어 주세요.</p>
       <textarea id="pcode" placeholder="받은 링크(또는 예전 공유 코드)를 붙여넣어 주세요" aria-label="받은 공유 링크"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn" id="b-pload">불러오기</button></div>
     </section>
-    <div id="partner"></div>
+    <section class="card" id="viewer-exit">
+      <h2>나도 내 주기를 기록할래요</h2>
+      <p class="note">지금은 받은 주기만 보는 화면이에요. 누르면 달력·증상·설정 탭이 나타나요.</p>
+      <div class="row" style="margin-top:8px"><button class="btn" id="b-vexit">내 기록 시작하기</button></div>
+    </section>
   </main>
 </div>
 
@@ -645,7 +655,7 @@ function parseShare(t){ // 링크(#share=…)나 예전 코드(MRHYTHM1:…)에�
   if(!P||P.v!==1||!P.periods||typeof P.periods!=='object')return null;
   P.name=String(P.name||'연인').slice(0,12);P.at=/^\d{4}-\d\d-\d\d$/.test(P.at)?P.at:today;return P;
 }
-function usePartner(P){S.settings.partner=P;putSet();const t0=parse(today);pv=new Date(t0.getFullYear(),t0.getMonth(),1);renderShare();toast(P.name+'님의 주기를 불러왔어요')}
+function usePartner(P){S.settings.partner=P;if(ownEmpty())S.settings.viewer=true;putSet();const t0=parse(today);pv=new Date(t0.getFullYear(),t0.getMonth(),1);renderShare();toast(P.name+'님의 주기를 불러왔어요')}
 let pv=new Date(parse(today).getFullYear(),parse(today).getMonth(),1),nameT=null;
 function snap(){ // 보낼 내용: 최근 생리 12번, 기본 주기, 피임약 일정, 켠 경우 증상·♡ 날짜
   const st=S.settings,periods={},days={};
@@ -676,8 +686,11 @@ function pGrid(P){
     return h;
   });
 }
+function showTab(v){document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));['cal','sym','share','set'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v))}
+const ownEmpty=()=>!Object.keys(S.periods).length&&!Object.keys(S.days).length&&!S.pill;
 function renderShare(){
   const st=S.settings;
+  document.body.classList.toggle('viewer',!!st.viewer);if(st.viewer)showTab('share');
   if(document.activeElement!==$('sh-name'))$('sh-name').value=st.myname||'';
   $('s-shsym').setAttribute('aria-pressed',!!st.shsym);$('s-shx').setAttribute('aria-pressed',!!st.shx);
   const P=st.partner;if(!P){$('partner').innerHTML='';return}
@@ -686,7 +699,7 @@ function renderShare(){
   let sub='';
   if(r.pm)sub='피임약 복용 중이에요';
   else if(!r.noPred&&r.nx){const dd=diff(today,r.nx);sub=`다음 생리 예정 ${fmt(r.nx)} (${dd>0?'D-'+dd:dd===0?'오늘':'예정일 지남'})<span class="est">추정</span>`}
-  $('partner').innerHTML=`<div class="hero"><div class="big">${nm}님의 오늘</div><div class="sub">${sub}</div>${r.pms?'<div class="sub">PMS 시기일 수 있어요. 따뜻한 말 한마디 어때요?</div>':''}<span class="pill">${PH[r.p]}</span><div class="note" style="margin-top:8px">${fmt(P.at)}에 받은 코드 기준이에요.</div></div>
+  $('partner').innerHTML=`<div class="hero"><div class="big">${nm}님의 오늘</div><div class="sub">${sub}</div>${r.pms?'<div class="sub">PMS 시기일 수 있어요. 따뜻한 말 한마디 어때요?</div>':''}<span class="pill">${PH[r.p]}</span><div class="note" style="margin-top:8px">${fmt(P.at)}에 받은 링크 기준이에요. 새 링크를 받으면 다시 열어 주세요.</div></div>
     <div class="mhead"><button class="nav" data-pm="-1" aria-label="이전 달">‹</button><h2>${pv.getFullYear()}년 ${pv.getMonth()+1}월</h2><button class="nav" data-pm="1" aria-label="다음 달">›</button></div>
     <div class="grid">${pGrid(P)}</div><div class="legend">${r.legend}</div>
     <div class="row" style="justify-content:center;margin:8px 0 16px"><button class="btn" id="b-pdel" style="color:var(--per)">${nm}님 주기 지우기</button></div>`;
@@ -701,6 +714,7 @@ $('b-share').addEventListener('click',async()=>{
   if(navigator.share){try{await navigator.share({text:msg});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(msg);toast('복사했어요. 메시지 창에 붙여넣어 보내 주세요')}catch(e){$('sharebox').classList.remove('hide');$('sharetext').value=msg;toast('아래 코드를 직접 복사해 주세요')}
 });
+$('b-vexit').addEventListener('click',()=>{delete S.settings.viewer;putSet();renderShare();showTab('cal');scrollTo(0,0);toast('이제 내 주기도 기록할 수 있어요')});
 $('b-pload').addEventListener('click',()=>{
   const P=parseShare($('pcode').value);
   if(!P)return toast('읽지 못했어요. 받은 링크를 끝까지 붙여넣어 주세요');
@@ -711,7 +725,7 @@ if(location.hash.startsWith('#share=')){const P=parseShare(location.hash);try{hi
   if(P)setTimeout(()=>{usePartner(P);document.querySelector('.tabs [data-v=share]').click()},0);else setTimeout(()=>toast('공유 링크를 읽지 못했어요'),0)}
 $('partner').addEventListener('click',e=>{
   const m=e.target.closest('[data-pm]');if(m){pv.setMonth(pv.getMonth()+ +m.dataset.pm);renderShare();return}
-  if(e.target.closest('#b-pdel')){delete S.settings.partner;putSet();renderShare();toast('연인 주기를 지웠어요')}
+  if(e.target.closest('#b-pdel')){delete S.settings.partner;delete S.settings.viewer;putSet();renderShare();toast('연인 주기를 지웠어요')}
 });
 
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1800)}
