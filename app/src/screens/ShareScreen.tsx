@@ -15,7 +15,7 @@ export default function ShareScreen() {
   const sendCode = async () => {
     const c = encode(makeSnapshot(data));
     await Share.share({
-      message: `윤슬 주기 공유 코드예요. 윤슬 앱 > 공유 탭에 붙여넣어 주세요.\n\n${c}`,
+      message: `모먼트리듬 주기 공유 코드예요. 모먼트리듬 앱 > 공유 탭에 붙여넣어 주세요.\n\n${c}`,
     });
   };
 
@@ -38,7 +38,7 @@ export default function ShareScreen() {
       <Card>
         <H>내 주기 보내기</H>
         <P dim>
-          공유 코드를 메시지로 보내면, 연인이 윤슬 앱에서 내 생리일·예상일·가임기를 볼 수 있어요.
+          공유 코드를 메시지로 보내면, 연인이 모먼트리듬 앱에서 내 생리일·예상일·가임기를 볼 수 있어요.
           메모는 공유되지 않고, 증상과 ♥는 켠 것만 공유돼요.
         </P>
         <View style={st.switchRow}>

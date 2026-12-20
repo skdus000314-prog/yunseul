@@ -39,8 +39,8 @@ export default function Onboarding() {
 
   return (
     <ScrollView contentContainerStyle={st.wrap}>
-      <Text style={st.logo}>윤슬 ✦</Text>
-      <P dim>햇살에 반짝이는 물결처럼, 내 몸의 흐름을 가볍게 기록해요.</P>
+      <Text style={st.logo}>모먼트리듬 ✦</Text>
+      <P dim>순간순간 달라지는 내 몸의 리듬을 가볍게 기록해요.</P>
       <View style={{ height: 16 }} />
 
       <Card>
