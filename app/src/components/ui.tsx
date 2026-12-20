@@ -25,14 +25,15 @@ export function Btn({ title, onPress, kind = 'primary', small }: { title: string
       onPress={onPress}
       style={({ pressed }) => [
         s.btn,
-        kind === 'primary' && { backgroundColor: C.water },
-        kind === 'ghost' && { backgroundColor: C.waterSoft },
+        // 웹 시안과 같아요: 주 버튼은 생리 빨강, 보조 버튼은 회색 바탕+선
+        kind === 'primary' && { backgroundColor: C.period },
+        kind === 'ghost' && { backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
         kind === 'danger' && { backgroundColor: C.periodSoft },
         small && { paddingVertical: 8, paddingHorizontal: 12 },
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Text style={[s.btnText, kind !== 'primary' && { color: kind === 'danger' ? '#B54848' : C.ink }]}>{title}</Text>
+      <Text style={[s.btnText, kind !== 'primary' && { color: kind === 'danger' ? C.period : C.ink, fontWeight: kind === 'danger' ? '700' : '500' }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -40,7 +41,7 @@ export function Btn({ title, onPress, kind = 'primary', small }: { title: string
 export function Chip({ label, on, onPress, color = C.water }: { label: string; on: boolean; onPress: () => void; color?: string }) {
   return (
     <Pressable onPress={onPress} style={[s.chip, on && { backgroundColor: color, borderColor: color }]}>
-      <Text style={[s.chipText, on && { color: '#fff' }]}>{label}</Text>
+      <Text style={[s.chipText, on && { color: '#fff', fontWeight: '700' }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -71,15 +72,15 @@ export function Stepper({ label, value, min, max, onChange }: { label: string; v
 
 export const s = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R + 4, padding: 16, marginBottom: 12 },
-  h: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 8 },
+  h: { fontSize: 18, fontWeight: '700', color: C.ink, marginBottom: 8 },
   p: { fontSize: 15, color: C.ink, lineHeight: 22 },
   est: { fontSize: 11, color: C.sub },
-  btn: { borderRadius: R, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
+  btn: { borderRadius: R, minHeight: 44, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  chip: { borderWidth: 1, borderColor: C.line, borderRadius: 20, paddingVertical: 7, paddingHorizontal: 12, marginRight: 6, marginBottom: 6 },
-  chipText: { fontSize: 14, color: C.ink },
+  chip: { borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, borderRadius: 99, minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, marginRight: 8, marginBottom: 8 },
+  chipText: { fontSize: 15, color: C.ink },
   label: { fontSize: 13, color: C.sub, marginBottom: 4 },
-  input: { borderWidth: 1, borderColor: C.line, borderRadius: R, padding: 12, fontSize: 15, color: C.ink, backgroundColor: '#fff' },
+  input: { borderWidth: 1, borderColor: C.line, borderRadius: R, padding: 12, fontSize: 15, color: C.ink, backgroundColor: C.bg },
   stepRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepBtn: { fontSize: 22, color: C.water, paddingHorizontal: 6 },

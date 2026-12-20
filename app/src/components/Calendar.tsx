@@ -20,7 +20,7 @@ type Props = {
 /** 날짜 아래 가로 막대 색 (웹 시안과 같은 규칙) */
 const BAR = {
   period: C.period,      // 생리: 진한 빨강
-  pred: '#F9C4C4',       // 예상일: 생리보다 연한 분홍
+  pred: '#F9C4CC',       // 예상일: 생리보다 연한 분홍
   fer: '#8FD0CC',        // 가임기: 청록
   ovu: '#4FA9A4',        // 배란일: 가임기보다 조금 진한 청록 (가임기 막대에 이어져요)
   brk: '#C9BEEA',        // 휴약기: 연보라
@@ -170,21 +170,21 @@ function Legend({ pill }: { pill: boolean }) {
 }
 
 const s = StyleSheet.create({
-  wrap: { backgroundColor: C.card, borderRadius: 18, padding: 12 },
+  wrap: { backgroundColor: C.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, marginBottom: 8 },
-  arrow: { fontSize: 28, color: C.water, paddingHorizontal: 8 },
+  arrow: { fontSize: 20, color: C.ink, width: 44, height: 44, lineHeight: 42, textAlign: 'center', borderRadius: 22, borderWidth: 1, borderColor: C.line, overflow: 'hidden' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 18, fontWeight: '700', color: C.ink },
   todayBtn: { borderWidth: 1, borderColor: C.line, borderRadius: 99, paddingVertical: 4, paddingHorizontal: 10 },
   todayBtnText: { fontSize: 13, fontWeight: '700', color: C.water },
   row: { flexDirection: 'row' },
-  week: { flex: 1, textAlign: 'center', color: C.sub, fontSize: 12, marginBottom: 4 },
+  week: { flex: 1, textAlign: 'center', color: C.sub, fontSize: 13, paddingTop: 4, paddingBottom: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   // 숫자와 막대 사이를 띄우려고 칸을 조금 세로로 길게 해요
   cell: { width: `${100 / 7}%`, alignItems: 'center', paddingTop: 6, paddingBottom: 8 },
   day: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   todayCircle: { backgroundColor: '#E9EBEF' },
-  selected: { borderWidth: 1.5, borderColor: C.water },
+  selected: { borderWidth: 2, borderColor: C.water },
   num: { fontSize: 15, color: C.ink },
   // 날짜 아래 네모난 가로 막대: 옆 칸과 이어지도록 칸 밖으로 살짝 넓혀요
   bar: { alignSelf: 'stretch', marginTop: 5, marginHorizontal: -1, height: 13, justifyContent: 'center' },
@@ -194,9 +194,9 @@ const s = StyleSheet.create({
   glint: { position: 'absolute', top: 3, right: 5, fontSize: 8, color: C.glint },
   symDot: { position: 'absolute', top: 5, left: 6, width: 4, height: 4, borderRadius: 2, backgroundColor: C.sub },
   pillDot: { position: 'absolute', bottom: 1, width: 5, height: 5, borderRadius: 3, backgroundColor: C.pill },
-  legend: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 10, flexWrap: 'wrap' },
+  legend: { flexDirection: 'row', justifyContent: 'center', columnGap: 16, rowGap: 6, marginTop: 14, marginBottom: 10, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendBar: { width: 18, height: 6 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
-  legendText: { fontSize: 12, color: C.sub },
+  legendText: { fontSize: 13, color: C.sub },
 });
