@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.momentrhythm.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -29,6 +29,15 @@
       "eas": {
         "projectId": "c5651720-ed46-4566-bf50-c0a15e1a5fd9"
       }
-    }
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#2D5F8A"
+        }
+      ]
+    ]
   }
 }

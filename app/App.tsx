@@ -1,9 +1,10 @@
 // 모먼트리듬 앱: GitHub에 올린 웹 화면을 그대로 감싸서 보여줘요.
 // 화면을 고치려면 web/index.html을 고쳐서 GitHub에 올리면 돼요. 앱은 다시 만들 필요가 없어요.
 import * as Clipboard from 'expo-clipboard';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, WebViewMessageEvent, WebViewProps } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
@@ -17,6 +18,52 @@ const WEB_ORIGIN = 'https://skdus000314-prog.github.io';
 // 휴대폰 뒤로가기: 기록 창이 열려 있으면 닫고, 아니면 앱을 닫아요
 const BACK_JS = `(function(){var c=window.__back&&window.__back();if(!c)window.ReactNativeWebView.postMessage(JSON.stringify({t:'exit'}));})();true;`;
 
+// 웹에 "이 앱은 알림을 보낼 수 있어요"라고 알려 줘요 (화면이 뜨기 전에 넣어요)
+const CAPS_JS = `window.__appCaps={notif:1};true;`;
+
+// 앱이 켜져 있을 때 온 알림도 위에 띄워요
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
+const CHANNEL = 'reminders';
+async function ensureChannel() {
+  // 안드로이드는 알림 채널이 있어야 알림 허용 창이 떠요
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(CHANNEL, {
+      name: '생리·피임약 알림',
+      importance: Notifications.AndroidImportance.HIGH,
+      lightColor: '#E5546B',
+    });
+  }
+}
+
+type Plan = { at: number; title: string; body: string }[];
+
+// 웹이 보낸 알림 목록으로 휴대폰 예약을 통째로 새로 맞춰요
+async function applyPlan(items: Plan) {
+  const perm = await Notifications.getPermissionsAsync();
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  if (!perm.granted) return;
+  await ensureChannel();
+  const now = Date.now();
+  const list = items
+    .filter(i => typeof i.at === 'number' && i.at > now + 30000 && typeof i.title === 'string')
+    .sort((a, b) => a.at - b.at)
+    .slice(0, 60);
+  for (const i of list) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: i.title, body: String(i.body || '') },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: i.at, channelId: CHANNEL },
+    });
+  }
+}
+
 export default function App() {
   const web = useRef<WebView>(null);
   const [failed, setFailed] = useState(false);
@@ -29,9 +76,24 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
+  useEffect(() => { ensureChannel().catch(() => {}); }, []);
+
+  // 알림 허용을 물어보고, 결과를 웹에 알려 줘요
+  async function askPermission() {
+    let ok = false;
+    try {
+      await ensureChannel();
+      const cur = await Notifications.getPermissionsAsync();
+      ok = cur.granted || (await Notifications.requestPermissionsAsync()).granted;
+    } catch { ok = false; }
+    web.current?.injectJavaScript(`window.__onNotifPerm&&window.__onNotifPerm(${ok ? 'true' : 'false'});true;`);
+  }
+
   function onMessage(e: WebViewMessageEvent) {
-    let m: { t?: string; v?: string };
+    let m: { t?: string; v?: string; items?: Plan };
     try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
+    if (m.t === 'notifPerm') askPermission();
+    if (m.t === 'notif' && Array.isArray(m.items)) applyPlan(m.items).catch(() => {});
     if (m.t === 'copy' && typeof m.v === 'string') Clipboard.setStringAsync(m.v);
     if (m.t === 'exit') BackHandler.exitApp();
   }
@@ -52,6 +114,7 @@ export default function App() {
           <Web
             ref={web}
             source={{ uri: WEB_URL }}
+            injectedJavaScriptBeforeContentLoaded={CAPS_JS}
             style={s.wrap}
             domStorageEnabled
             javaScriptEnabled
