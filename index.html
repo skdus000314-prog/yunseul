@@ -34,15 +34,16 @@ h2{font:700 18px/1.3 "Noto Sans KR",sans-serif;margin:0}
 .wd:first-child{color:var(--per)}
 .d{position:relative;aspect-ratio:1;border:0;border-radius:10px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;padding:0}
 .d.out{color:var(--mute)}.d.out .n{opacity:.5}
-.d{justify-content:flex-start;padding-top:22%}
-.d .band{position:absolute;left:-2px;right:-2px;bottom:16%;height:7px}
+.d{justify-content:flex-start;padding-top:4px;aspect-ratio:.8}
+.d .band{position:absolute;left:-2px;right:-2px;bottom:8px;height:6px}
 .d .band.s{left:5px}
 .d .band.e{right:5px}
-.b-per{background:var(--per)}.b-pred{background:repeating-linear-gradient(90deg,var(--per) 0 6px,transparent 6px 10px);opacity:.7}
+.b-per{background:var(--per)}.b-pred{background:light-dark(#f9c4cc,#7a3442)}
 .b-fer{background:light-dark(#8fd0cc,#3f8f8b)}.b-bp{background:light-dark(#f6b3be,#8a3d4b)}
-.d .band.o{background:var(--ovu)}
-.d .n{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;margin-top:-6px}
+.d.ovu .n{background:var(--ovu);color:#1f2a37;font-weight:700}
+.d .n{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;margin-top:0}
 .d.today .n{background:light-dark(#e9ebef,#2c3342);font-weight:700}
+.d.today.ovu .n{background:var(--ovu)}
 .d .dots{position:absolute;top:6px;left:7px;display:flex;height:4px}
 .d .dots i{width:4px;height:4px;border-radius:50%;background:var(--mute)}
 .d .x{position:absolute;top:4px;right:6px;font-size:9px;line-height:1;opacity:.6}
@@ -365,9 +366,9 @@ function renderCal(){
     if(i>=35&&d.getMonth()!==m)break;
     const p=phase(k),day=S.days[k]||{};
     const pd=pillDay(k);
-    const out=!wk&&d.getMonth()!==m;const cls=['d',out?'out':'',k===today?'today':'',pd&&pd.idx===0?'np':''].join(' ');
+    const out=!wk&&d.getMonth()!==m;const cls=['d',out?'out':'',k===today?'today':'',!out&&p==='ovu'?'ovu':'',pd&&pd.idx===0?'np':''].join(' ');
     const bk=out?'':bandOf(k),col=i%7;
-    const band=bk?`<span class="band b-${bk}${col===0||bandOf(add(k,-1))!==bk||(!wk&&d.getDate()===1)?' s':''}${col===6||bandOf(add(k,1))!==bk||(!wk&&parse(add(k,1)).getMonth()!==m)?' e':''}${p==='ovu'?' o':''}"></span>`:'';
+    const band=bk?`<span class="band b-${bk}${col===0||bandOf(add(k,-1))!==bk||(!wk&&d.getDate()===1)?' s':''}${col===6||bandOf(add(k,1))!==bk||(!wk&&parse(add(k,1)).getMonth()!==m)?' e':''}"></span>`:'';
     const n=(day.sym||[]).length;
     let pl='';
     if(pd){if(pd.type==='act'){const ds=day.dose;pl=ds==='no'?'<span class="pl pm"></span>':ds?'<span class="pl pf"></span>':k<today?'<span class="pl pu"></span>':k===today?'<span class="pl po"></span>':''}else if(pd.type==='plc'&&day.dose&&day.dose!=='no')pl='<span class="pl pf"></span>'}
@@ -380,7 +381,7 @@ function renderCal(){
 function renderLegend(){
   const pm=pillActive();
   $('legend').innerHTML=pm?'<span><b class="c" style="background:var(--water)"></b>먹음</span><span><b class="c" style="background:#e0892b"></b>놓침</span><span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>출혈</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#f6b3be,#8a3d4b)"></b>출혈 예상</span>'
-  :'<span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>생리</span><span><b style="width:18px;height:6px;border-radius:0;background:repeating-linear-gradient(90deg,var(--per) 0 5px,transparent 5px 8px)"></b>예정</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#8fd0cc,#3f8f8b)"></b>가임기</span><span><b style="width:18px;height:6px;border-radius:0;background:var(--ovu)"></b>배란일</span>';
+  :'<span><b style="width:18px;height:6px;border-radius:0;background:var(--per)"></b>생리</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#f9c4cc,#7a3442)"></b>예정</span><span><b style="width:18px;height:6px;border-radius:0;background:light-dark(#8fd0cc,#3f8f8b)"></b>가임기</span><span><b class="c" style="width:11px;height:11px;background:var(--ovu)"></b>배란일</span>';
 }
 const SHIELD='<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>';
 function pillHero(){
@@ -405,7 +406,7 @@ function renderHero(){
   if(S.pill?.ended&&!M.pps.length){big='피임 중이 아니에요';sub=fmt(S.pill.ended)+'에 약을 끊었어요. 첫 생리를 기록하면 예측을 다시 시작해요.'}
   else if(!M.ps.length){big='첫 생리일을 기록해 주세요';sub='달력에서 날짜를 누르고 ‘생리 시작’을 선택하면 예측이 시작돼요.'}
   else if(p==='per'){const cur=M.ps.filter(x=>x.start<=today).pop();big='생리 '+(diff(cur.start,today)+1)+'일째';sub=cur.end?'':'끝난 날에 ‘생리 끝’을 눌러 주세요.'}
-  else if(M.next){const dd=diff(today,M.next);big=dd>0?'다음 생리까지 '+dd+'일':dd===0?'오늘 생리 예정일':'예정일보다 '+(-dd)+'일 지났어요';sub=fmt(M.next)+' 예정'}
+  else if(M.next){const dd=diff(today,M.next),cur=M.ps.filter(x=>x.start<=today).pop();big=dd<0?'예정일보다 '+(-dd)+'일 지났어요':dd===0?'오늘 생리 예정일':cur?'주기 '+(diff(cur.start,today)+1)+'일째':'다음 생리까지 '+dd+'일';sub=(dd>0&&cur?'다음 생리까지 '+dd+'일 · ':'')+fmt(M.next)+' 예정'}
   const c=chance(today);
   const cl={l:'낮음',m:'보통',h:'높음',u:'예측 어려움'}[c];
   $('hero').innerHTML=`<div class="big">${esc(big)}</div><div class="sub">${esc(sub||'')}${M.ps.length&&p!=='per'&&!M.noPred?'<span class="est">추정</span>':''}</div>`+
