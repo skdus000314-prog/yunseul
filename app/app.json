@@ -23,6 +23,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "owner": "evelyn_j",
+    "extra": {
+      "eas": {
+        "projectId": "c5651720-ed46-4566-bf50-c0a15e1a5fd9"
+      }
     }
   }
 }
