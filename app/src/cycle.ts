@@ -34,6 +34,9 @@ export type CycleModel = {
   input: CycleInput;
   avgCycle: number;
   usedHistory: boolean;  // 실제 기록으로 평균을 냈는지
+  recentGaps: number[];    // 평균 주기에 쓴 최근 주기 간격들 (최대 6개)
+  avgPeriod: number;       // 평균 생리 기간 ('생리 끝' 기록이 없으면 설정값)
+  recentLengths: number[]; // 평균 생리 기간에 쓴 최근 생리 기간들 (최대 6개)
   starts: DateStr[];     // 실제 + 예상 시작일 (오름차순)
   actualCount: number;
   periodRanges: { start: DateStr; end: DateStr }[];
@@ -62,6 +65,16 @@ export function buildModel(input: CycleInput): CycleModel {
     ? Math.round(recent.reduce((a, b) => a + b, 0) / recent.length)
     : input.cycleLength;
 
+  // 최근 6번 생리 기간 평균 ('생리 끝'을 기록한 것만, 1~14일만 사용)
+  const recentLengths = periods
+    .filter((p) => p.end)
+    .map((p) => diffDays(p.start, p.end as DateStr) + 1)
+    .filter((n) => n >= 1 && n <= 14)
+    .slice(-6);
+  const avgPeriod = recentLengths.length
+    ? Math.round(recentLengths.reduce((a, b) => a + b, 0) / recentLengths.length)
+    : input.periodLength;
+
   const starts = [...actual];
   if (actual.length > 0) {
     let s = actual[actual.length - 1];
@@ -75,9 +88,12 @@ export function buildModel(input: CycleInput): CycleModel {
     input,
     avgCycle,
     usedHistory,
+    recentGaps: recent,
+    avgPeriod,
+    recentLengths,
     starts,
     actualCount: actual.length,
-    periodRanges: periods.map((p) => ({ start: p.start, end: periodEnd(p, input.periodLength) })),
+    periodRanges: periods.map((p) => ({ start: p.start, end: periodEnd(p, avgPeriod) })),
     nextStart: actual.length > 0 ? starts[actual.length] : undefined,
   };
 }
@@ -123,7 +139,7 @@ export function dayInfo(m: CycleModel, date: DateStr): DayInfo {
     const start = m.starts[idx];
     const isPredicted = idx >= m.actualCount;
     info.cycleDay = diffDays(start, date) + 1;
-    if (isPredicted && diffDays(start, date) < input.periodLength && !info.period) {
+    if (isPredicted && diffDays(start, date) < m.avgPeriod && !info.period) {
       info.predictedPeriod = true;
     }
     const next = m.starts[idx + 1];

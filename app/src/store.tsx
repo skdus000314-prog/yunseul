@@ -71,7 +71,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const store: Store = useMemo(() => {
     const update = (fn: (d: AppData) => AppData) => setData((d) => fn(d));
-    const len = data.settings.periodLength;
+    const len = model.avgPeriod; // 달력에 보이는 생리 기간과 같은 값
     return {
       ready,
       data,
