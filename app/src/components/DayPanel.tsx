@@ -14,7 +14,28 @@ const FLOW: { key: Flow; label: string }[] = [
   { key: 'heavy', label: '많음' },
 ];
 
-export default function DayPanel({ date }: { date: DateStr }) {
+/** 고른 날짜와 그날 상태(생리 기간, 주기 n일째) — 달력 위에 보여요 */
+export function DayHeader({ date }: { date: DateStr }) {
+  const { data, model } = useStore();
+  const info = dayInfo(model, date);
+  const pill = data.settings.mode === 'pill';
+  return (
+    <Card>
+      <H>{pretty(date)}</H>
+      <View style={st.tags}>
+        <Text style={st.tag}>
+          {PHASE_LABEL[info.phase]}
+          {(info.fertile || info.ovulation || info.predictedPeriod) && ' (추정)'}
+        </Text>
+        {info.cycleDay && !pill && <Text style={st.tag}>주기 {info.cycleDay}일째</Text>}
+        {pill && info.pillActive && <Text style={st.tag}>실약 복용일</Text>}
+        {pill && info.pillBreak && <Text style={st.tag}>휴약기</Text>}
+      </View>
+    </Card>
+  );
+}
+
+export default function DayPanel({ date, hideHeader }: { date: DateStr; hideHeader?: boolean }) {
   const { data, model, setLog, startPeriod, endPeriodOn, removePeriodDay } = useStore();
   const info = dayInfo(model, date);
   const log = data.logs[date] ?? {};
@@ -34,8 +55,8 @@ export default function DayPanel({ date }: { date: DateStr }) {
 
   return (
     <Card>
-      <H>{pretty(date)}</H>
-      <View style={st.tags}>
+      {!hideHeader && <H>{pretty(date)}</H>}
+      {!hideHeader && <View style={st.tags}>
         <Text style={st.tag}>
           {PHASE_LABEL[info.phase]}
           {(info.fertile || info.ovulation || info.predictedPeriod) && ' (추정)'}
@@ -43,7 +64,7 @@ export default function DayPanel({ date }: { date: DateStr }) {
         {info.cycleDay && !pill && <Text style={st.tag}>주기 {info.cycleDay}일째</Text>}
         {pill && info.pillActive && <Text style={st.tag}>실약 복용일</Text>}
         {pill && info.pillBreak && <Text style={st.tag}>휴약기</Text>}
-      </View>
+      </View>}
 
       {/* 생리 기록 */}
       {!isFuture && (

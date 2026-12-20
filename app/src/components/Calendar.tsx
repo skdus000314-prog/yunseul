@@ -20,9 +20,9 @@ type Props = {
 /** 날짜 아래 가로 막대 색 (웹 시안과 같은 규칙) */
 const BAR = {
   period: C.period,      // 생리: 진한 빨강
-  pred: C.period,        // 예상일: 빨간 점선
+  pred: '#F9C4C4',       // 예상일: 생리보다 연한 분홍
   fer: '#8FD0CC',        // 가임기: 청록
-  ovu: '#F2B134',        // 배란일: 노랑
+  ovu: '#F2B134',        // 배란일: 노란 동그라미 (막대 아님)
   brk: '#C9BEEA',        // 휴약기: 연보라
 };
 type Band = keyof typeof BAR | '';
@@ -31,13 +31,9 @@ function bandOf(info: DayInfo, pill: boolean): Band {
   if (info.period) return 'period';
   if (info.predictedPeriod) return 'pred';
   if (pill) return info.pillBreak ? 'brk' : '';
-  if (info.ovulation) return 'ovu';
-  if (info.fertile) return 'fer';
+  if (info.fertile || info.ovulation) return 'fer';
   return '';
 }
-
-/** 이어지는 막대인지 볼 때는 배란일을 가임기와 같은 묶음으로 봐요 */
-const group = (b: Band) => (b === 'ovu' ? 'fer' : b);
 
 export default function Calendar({ model, logs = {}, symptomDates, heartDates, selected, onSelect, hideGlint }: Props) {
   const t = today();
@@ -57,7 +53,8 @@ export default function Calendar({ model, logs = {}, symptomDates, heartDates, s
 
   const cells = monthGrid(cursor.y, cursor.m);
   const pill = model.input.mode === 'pill';
-  const bands = cells.map((d) => (d ? bandOf(dayInfo(model, d), pill) : ('' as Band)));
+  const infos = cells.map((d) => (d ? dayInfo(model, d) : null));
+  const bands = infos.map((info) => (info ? bandOf(info, pill) : ('' as Band)));
 
   return (
     <View style={s.wrap}>
@@ -89,23 +86,16 @@ export default function Calendar({ model, logs = {}, symptomDates, heartDates, s
           const band = bands[i];
           const col = i % 7;
           // 막대가 여기서 시작하거나 끝나면 그쪽 끝을 살짝 안으로 들여요
-          const starts = col === 0 || group(bands[i - 1]) !== group(band);
-          const ends = col === 6 || group(bands[i + 1]) !== group(band);
+          const starts = col === 0 || bands[i - 1] !== band;
+          const ends = col === 6 || bands[i + 1] !== band;
+          const ovu = !pill && !!infos[i]?.ovulation;
           return (
             <Pressable key={d} style={s.cell} onPress={() => onSelect?.(d)}>
-              <View style={[s.day, d === t && s.todayCircle, isSel && s.selected]}>
+              <View style={[s.day, d === t && s.todayCircle, ovu && s.ovuCircle, isSel && s.selected]}>
                 <Text style={[s.num, d === t && { fontWeight: '700' }]}>{parse(d).getDate()}</Text>
               </View>
               {band !== '' && (
-                <View style={[s.bar, starts && s.barStart, ends && s.barEnd, band !== 'pred' && { backgroundColor: BAR[band] }]}>
-                  {band === 'pred' && (
-                    <View style={s.dashes}>
-                      <View style={s.dash} />
-                      <View style={s.dash} />
-                      <View style={s.dash} />
-                    </View>
-                  )}
-                </View>
+                <View style={[s.bar, starts && s.barStart, ends && s.barEnd, { backgroundColor: BAR[band] }]} />
               )}
               {(log?.glint || heartDates?.includes(d)) && !hideGlint && <Text style={s.glint}>♥</Text>}
               {hasSymptom && <View style={s.symDot} />}
@@ -121,18 +111,18 @@ export default function Calendar({ model, logs = {}, symptomDates, heartDates, s
 }
 
 function Legend({ pill }: { pill: boolean }) {
-  const items: { label: string; color: string; dashed?: boolean; dot?: boolean }[] = pill
+  const items: { label: string; color: string; dot?: boolean }[] = pill
     ? [
         { label: '생리', color: BAR.period },
         { label: '휴약기', color: BAR.brk },
-        { label: '출혈 예상', color: BAR.pred, dashed: true },
+        { label: '출혈 예상', color: BAR.pred },
         { label: '복용함', color: C.pill, dot: true },
       ]
     : [
         { label: '생리', color: BAR.period },
-        { label: '예상', color: BAR.pred, dashed: true },
+        { label: '예상', color: BAR.pred },
         { label: '가임기', color: BAR.fer },
-        { label: '배란일', color: BAR.ovu },
+        { label: '배란일', color: BAR.ovu, dot: true },
       ];
   return (
     <View style={s.legend}>
@@ -140,12 +130,6 @@ function Legend({ pill }: { pill: boolean }) {
         <View key={it.label} style={s.legendItem}>
           {it.dot ? (
             <View style={[s.legendDot, { backgroundColor: it.color }]} />
-          ) : it.dashed ? (
-            <View style={[s.legendBar, s.dashes]}>
-              <View style={[s.dash, { backgroundColor: it.color }]} />
-              <View style={[s.dash, { backgroundColor: it.color }]} />
-              <View style={[s.dash, { backgroundColor: it.color }]} />
-            </View>
           ) : (
             <View style={[s.legendBar, { backgroundColor: it.color }]} />
           )}
@@ -167,23 +151,23 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row' },
   week: { flex: 1, textAlign: 'center', color: C.sub, fontSize: 12, marginBottom: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', paddingTop: '14%' },
+  // 숫자와 막대 사이를 띄우려고 칸을 조금 세로로 길게 해요
+  cell: { width: `${100 / 7}%`, aspectRatio: 0.8, alignItems: 'center', paddingTop: 4 },
   day: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   todayCircle: { backgroundColor: '#E9EBEF' },
+  ovuCircle: { backgroundColor: BAR.ovu },
   selected: { borderWidth: 1.5, borderColor: C.water },
   num: { fontSize: 15, color: C.ink },
   // 날짜 아래 네모난 가로 막대: 옆 칸과 이어지도록 칸 밖으로 살짝 넓혀요
-  bar: { position: 'absolute', left: -1, right: -1, bottom: '16%', height: 7 },
+  bar: { position: 'absolute', left: -1, right: -1, bottom: 8, height: 6 },
   barStart: { left: 5 },
   barEnd: { right: 5 },
-  dashes: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', opacity: 0.75 },
-  dash: { width: '28%', height: '100%', backgroundColor: C.period },
   glint: { position: 'absolute', top: 3, right: 5, fontSize: 8, color: C.glint },
   symDot: { position: 'absolute', top: 5, left: 6, width: 4, height: 4, borderRadius: 2, backgroundColor: C.sub },
-  pillDot: { position: 'absolute', bottom: '4%', width: 5, height: 5, borderRadius: 3, backgroundColor: C.pill },
+  pillDot: { position: 'absolute', bottom: 1, width: 5, height: 5, borderRadius: 3, backgroundColor: C.pill },
   legend: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 10, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendBar: { width: 18, height: 6 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
   legendText: { fontSize: 12, color: C.sub },
 });
