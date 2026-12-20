@@ -94,9 +94,8 @@ export default function Calendar({ model, logs = {}, symptomDates, heartDates, s
               <View style={[s.day, d === t && s.todayCircle, ovu && s.ovuCircle, isSel && s.selected]}>
                 <Text style={[s.num, d === t && { fontWeight: '700' }]}>{parse(d).getDate()}</Text>
               </View>
-              {band !== '' && (
-                <View style={[s.bar, starts && s.barStart, ends && s.barEnd, { backgroundColor: BAR[band] }]} />
-              )}
+              {/* 막대는 숫자 밑 줄에 따로 놓여서 숫자를 가리지 않아요 (빈 날도 자리는 남겨요) */}
+              <View style={[s.bar, band !== '' && starts && s.barStart, band !== '' && ends && s.barEnd, band !== '' && { backgroundColor: BAR[band] }]} />
               {(log?.glint || heartDates?.includes(d)) && !hideGlint && <Text style={s.glint}>♥</Text>}
               {hasSymptom && <View style={s.symDot} />}
               {pill && log?.pillTaken && <View style={s.pillDot} />}
@@ -152,16 +151,16 @@ const s = StyleSheet.create({
   week: { flex: 1, textAlign: 'center', color: C.sub, fontSize: 12, marginBottom: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   // 숫자와 막대 사이를 띄우려고 칸을 조금 세로로 길게 해요
-  cell: { width: `${100 / 7}%`, aspectRatio: 0.8, alignItems: 'center', paddingTop: 4 },
+  cell: { width: `${100 / 7}%`, alignItems: 'center', paddingTop: 6, paddingBottom: 10 },
   day: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   todayCircle: { backgroundColor: '#E9EBEF' },
   ovuCircle: { backgroundColor: BAR.ovu },
   selected: { borderWidth: 1.5, borderColor: C.water },
   num: { fontSize: 15, color: C.ink },
   // 날짜 아래 네모난 가로 막대: 옆 칸과 이어지도록 칸 밖으로 살짝 넓혀요
-  bar: { position: 'absolute', left: -1, right: -1, bottom: 8, height: 6 },
-  barStart: { left: 5 },
-  barEnd: { right: 5 },
+  bar: { alignSelf: 'stretch', marginTop: 7, marginHorizontal: -1, height: 6 },
+  barStart: { marginLeft: 5 },
+  barEnd: { marginRight: 5 },
   glint: { position: 'absolute', top: 3, right: 5, fontSize: 8, color: C.glint },
   symDot: { position: 'absolute', top: 5, left: 6, width: 4, height: 4, borderRadius: 2, backgroundColor: C.sub },
   pillDot: { position: 'absolute', bottom: 1, width: 5, height: 5, borderRadius: 3, backgroundColor: C.pill },
